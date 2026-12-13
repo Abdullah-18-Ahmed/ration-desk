@@ -46,6 +46,7 @@ export type RationDesk = {
   registerFamily(input: FamilyInput): Result<{ status: Status }>;
   getFamily(cnic: string): Family | undefined;
   addStock(item: string, quantity: number): Result;
+  correctStock(item: string, quantity: number): Result;
   getStock(): Record<Item, number>;
   getLowStockItems(): Item[];
   distribute(cnic: string, date: string): Result<{ slip: string; package: Record<Item, number> }>; // date like "2026-12-14"
@@ -63,7 +64,7 @@ export function maskCnic(cnic: string): string {
   return `${digits.slice(0, 5)}-*******-${digits.slice(-1)}`;
 }
 
-type SavedDesk = { version?: number; families?: Family[] };
+type SavedDesk = { version?: number; families?: Family[]; stock?: Record<string, number> };
 
 function trimText(value: string): string {
   return value.trim();
@@ -89,12 +90,32 @@ function isIncome(value: number): boolean {
   return Number.isInteger(value) && value >= 0;
 }
 
+function isItem(value: string): value is Item {
+  return (ITEMS as readonly string[]).includes(value);
+}
+
 function statusFor(income: number, members: number): Status {
   const perPerson = Math.floor(income / members);
   if (perPerson <= 8000) return "eligible";
   if (perPerson <= 12000) return "review";
   return "not_eligible";
 }
+
+/** The ration package for a family size: Small for 1 to 4 members, Large for 5 to 20. */
+export function packageFor(members: number): Record<Item, number> {
+  if (members <= 4) {
+    return { flour: 10, rice: 5, sugar: 2, oil: 2, daal: 2 };
+  }
+  return { flour: 20, rice: 10, sugar: 4, oil: 4, daal: 4 };
+}
+
+const LOW_LIMITS: Record<Item, number> = {
+  flour: 5,
+  rice: 5,
+  sugar: 5,
+  oil: 10,
+  daal: 5,
+};
 
 /**
  * Makes a desk. With saved data (from getData), it continues from that data.
@@ -105,6 +126,14 @@ export function createRationDesk(saved?: DeskData): RationDesk {
   const families: Family[] = Array.isArray(data.families)
     ? data.families.map((family) => ({ ...family }))
     : [];
+
+  const stock = { flour: 0, rice: 0, sugar: 0, oil: 0, daal: 0 } as Record<Item, number>;
+  for (const item of ITEMS) {
+    const value = data.stock?.[item];
+    if (typeof value === "number" && Number.isInteger(value) && value >= 0) {
+      stock[item] = value;
+    }
+  }
 
   return {
     registerFamily(input) {
@@ -158,16 +187,34 @@ export function createRationDesk(saved?: DeskData): RationDesk {
       return families.find((family) => family.cnic === trimText(cnic));
     },
 
-    addStock() {
-      throw new Error("Not built yet");
+    addStock(item, quantity) {
+      if (!isItem(item)) {
+        return { ok: false, error: "Item must be one of: flour, rice, sugar, oil, daal" };
+      }
+      if (!Number.isInteger(quantity) || quantity <= 0) {
+        return { ok: false, error: "Quantity must be a whole number above 0" };
+      }
+      stock[item] += quantity;
+      return { ok: true };
+    },
+
+    correctStock(item, quantity) {
+      if (!isItem(item)) {
+        return { ok: false, error: "Item must be one of: flour, rice, sugar, oil, daal" };
+      }
+      if (!Number.isInteger(quantity) || quantity < 0) {
+        return { ok: false, error: "Total must be a whole number, 0 or more" };
+      }
+      stock[item] = quantity;
+      return { ok: true };
     },
 
     getStock() {
-      throw new Error("Not built yet");
+      return { ...stock };
     },
 
     getLowStockItems() {
-      throw new Error("Not built yet");
+      return ITEMS.filter((item) => stock[item] <= LOW_LIMITS[item]);
     },
 
     distribute() {
@@ -182,6 +229,7 @@ export function createRationDesk(saved?: DeskData): RationDesk {
       return {
         version: 1,
         families: families.map((family) => ({ ...family })),
+        stock: { ...stock },
       };
     },
   };
