@@ -19,5 +19,5 @@
 ## Change 1: new look
 
 - [x] 11 (R31): Write the test for the Report menu | Files: tests/04-report.test.ts | Done when: the test runs and fails
-- [ ] 12 (R31): Give the Report screen the new look | Files: app/report/page.tsx | Done when: the R31-a test passes and, by hand, the numbers and the download are as before
-- [ ] Last (Change 1): run `npm test` and `npm run build`, set the four spec statuses to Done | Done when: both are green
+- [x] 12 (R31): Give the Report screen the new look | Files: app/report/page.tsx | Done when: the R31-a test passes and, by hand, the numbers and the download are as before
+- [x] Last (Change 1): run `npm test` and `npm run build`, set the four spec statuses to Done | Done when: both are green

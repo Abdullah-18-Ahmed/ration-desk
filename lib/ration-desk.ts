@@ -186,7 +186,12 @@ export function monthlyReportCsv(desk: RationDesk, month: string): { fileName: s
 
 /** The Home numbers for one day. `today` is like "2026-12-14". */
 export function homeSummary(desk: RationDesk, today: string): HomeSummary {
-  throw new Error("Not built yet");
+  const data = desk.getData() as SavedDesk;
+  return {
+    familiesRegistered: (data.families ?? []).length,
+    lowStockItems: desk.getLowStockItems(),
+    rationsToday: (data.distributions ?? []).filter((entry) => entry.date === today).length,
+  };
 }
 
 /**

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import Menu from "../menu";
 import { AREAS, ITEMS, createRationDesk, maskCnic, monthlyReportCsv } from "@/lib/ration-desk";
 import type { Item, RationDesk } from "@/lib/ration-desk";
 
@@ -64,82 +64,100 @@ export default function ReportPage() {
   const report = desk && month !== "" ? desk.getMonthlyReport(month) : null;
 
   return (
-    <main>
-      <p>
-        <Link href="/">Home</Link>
-      </p>
-      <h1>Monthly report</h1>
+    <>
+      <Menu current="/report" />
+      <main>
+        <h1>Monthly report</h1>
+        <p className="lead">Pick a month to see who was helped and what was used.</p>
 
-      <p>
-        <label htmlFor="month">Month</label>
-        <br />
-        <input id="month" type="month" value={month} onChange={(event) => setMonth(event.target.value)} />
-      </p>
-      <p>
-        <button type="button" onClick={handleDownload} disabled={report === null}>
-          Download CSV
-        </button>
-      </p>
+        <section className="panel">
+          <p>
+            <label htmlFor="month">Month</label>
+            <br />
+            <input id="month" type="month" value={month} onChange={(event) => setMonth(event.target.value)} />
+          </p>
+          <button type="button" onClick={handleDownload} disabled={report === null}>
+            Download CSV
+          </button>
+        </section>
 
-      {desk === null || report === null ? (
-        <p>Pick a month to see the report.</p>
-      ) : (
-        <>
-          <h2>Families served</h2>
-          <p>{report.familiesServed}</p>
+        {desk === null || report === null ? (
+          <p>Pick a month to see the report.</p>
+        ) : (
+          <>
+            <section className="panel">
+              <h2>Families served</h2>
+              <span className="stat">{report.familiesServed}</span>
+            </section>
 
-          <h2>Families by area</h2>
-          <table>
-            <thead>
-              <tr>
-                <th>Area</th>
-                <th>Families</th>
-              </tr>
-            </thead>
-            <tbody>
-              {AREAS.map((area) => (
-                <tr key={area}>
-                  <td>{area}</td>
-                  <td>{report.byArea[area]}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+            <section className="panel">
+              <h2>Families by area</h2>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Area</th>
+                    <th>Families</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {AREAS.map((area) => (
+                    <tr key={area}>
+                      <td>{area}</td>
+                      <td>{report.byArea[area]}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </section>
 
-          <h2>Items used</h2>
-          <table>
-            <thead>
-              <tr>
-                <th>Item</th>
-                <th>Used</th>
-              </tr>
-            </thead>
-            <tbody>
-              {ITEMS.map((item) => (
-                <tr key={item}>
-                  <td>{LABEL[item]}</td>
-                  <td>
-                    {report.stockUsed[item]} {UNIT[item]}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+            <section className="panel">
+              <h2>Items used</h2>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Item</th>
+                    <th>Used</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {ITEMS.map((item) => (
+                    <tr key={item}>
+                      <td>{LABEL[item]}</td>
+                      <td>
+                        {report.stockUsed[item]} {UNIT[item]}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </section>
 
-          <h2>Eligible families not served</h2>
-          {report.notServed.length === 0 ? (
-            <p>Every eligible family was served.</p>
-          ) : (
-            <ul>
-              {report.notServed.map((cnic) => (
-                <li key={cnic}>
-                  {desk.getFamily(cnic)?.name} | {maskCnic(cnic)}
-                </li>
-              ))}
-            </ul>
-          )}
-        </>
-      )}
-    </main>
+            <section className="panel">
+              <h2>Eligible families not served</h2>
+              {report.notServed.length === 0 ? (
+                <p>Every eligible family was served.</p>
+              ) : (
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Head of family</th>
+                      <th>CNIC</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {report.notServed.map((cnic) => (
+                      <tr key={cnic}>
+                        <td>{desk.getFamily(cnic)?.name}</td>
+                        <td>{maskCnic(cnic)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </section>
+          </>
+        )}
+      </main>
+    </>
   );
 }

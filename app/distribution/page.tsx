@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import Link from "next/link";
+import Menu from "../menu";
 import { ITEMS, createRationDesk, maskCnic } from "@/lib/ration-desk";
 import type { Item, RationDesk } from "@/lib/ration-desk";
 
@@ -93,49 +93,67 @@ export default function DistributionPage() {
   }
 
   return (
-    <main>
-      <p>
-        <Link href="/">Home</Link>
-      </p>
-      <h1>Distribution</h1>
-      <p>Give one ration to an eligible family. The date is always today.</p>
+    <>
+      <Menu current="/distribution" />
+      <main>
+        <h1>Distribution</h1>
+        <p className="lead">Give one ration to an eligible family. The date is always today.</p>
 
-      <form onSubmit={handleGive}>
-        <p>
-          <label htmlFor="cnic">Family CNIC</label>
-          <br />
-          <input
-            id="cnic"
-            placeholder="42101-1234567-1"
-            value={cnic}
-            onChange={(event) => setCnic(event.target.value)}
-          />
-        </p>
-        <p>
-          <strong>Date:</strong> {today}
-        </p>
-        <p>
-          <button type="submit" disabled={desk === null || today === ""}>
-            Give ration
-          </button>
-        </p>
-      </form>
+        <section className="panel">
+          <h2>Give a ration</h2>
+          <form onSubmit={handleGive}>
+            <div className="fields">
+              <p>
+                <label htmlFor="cnic">Family CNIC</label>
+                <br />
+                <input
+                  id="cnic"
+                  placeholder="42101-1234567-1"
+                  value={cnic}
+                  onChange={(event) => setCnic(event.target.value)}
+                />
+              </p>
+              <p>
+                <strong>Date:</strong>
+                <br />
+                {today}
+              </p>
+            </div>
+            <p>
+              <button type="submit" disabled={desk === null || today === ""}>
+                Give ration
+              </button>
+            </p>
+          </form>
 
-      {error !== "" ? <p role="alert">{error}</p> : null}
-      {message !== "" ? <p role="status">{message}</p> : null}
+          {error !== "" ? <p role="alert">{error}</p> : null}
+          {message !== "" ? <p role="status">{message}</p> : null}
+        </section>
 
-      <h2>Today&apos;s rations</h2>
-      {rations.length === 0 ? (
-        <p>No rations given today.</p>
-      ) : (
-        <ul>
-          {rations.map((entry) => (
-            <li key={entry.slip}>
-              {maskCnic(entry.cnic)} | slip {entry.slip}
-            </li>
-          ))}
-        </ul>
-      )}
-    </main>
+        <section className="panel">
+          <h2>Today&apos;s rations</h2>
+          {rations.length === 0 ? (
+            <p>No rations given today.</p>
+          ) : (
+            <table>
+              <thead>
+                <tr>
+                  <th>Slip</th>
+                  <th>Family CNIC</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rations.map((entry) => (
+                  <tr key={entry.slip}>
+                    <td>{entry.slip}</td>
+                    <td>{maskCnic(entry.cnic)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </section>
+      </main>
+    </>
   );
 }

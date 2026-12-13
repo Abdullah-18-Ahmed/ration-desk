@@ -1,21 +1,79 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import Menu from "./menu";
+import { createRationDesk, homeSummary } from "@/lib/ration-desk";
+import type { HomeSummary, Item } from "@/lib/ration-desk";
+
+const STORAGE_KEY = "ration-desk";
+
+const LABEL: Record<Item, string> = {
+  flour: "Flour",
+  rice: "Rice",
+  sugar: "Sugar",
+  oil: "Oil",
+  daal: "Daal",
+};
+
+function todayLocal(): string {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function describeLow(items: Item[]): string {
+  if (items.length === 0) return "No item is running low";
+  return `Running low: ${items.map((item) => LABEL[item]).join(", ")}`;
+}
 
 export default function Home() {
+  const [summary, setSummary] = useState<HomeSummary | null>(null);
+
+  useEffect(() => {
+    let savedData: unknown;
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (raw !== null) {
+      try {
+        savedData = JSON.parse(raw);
+      } catch {
+        savedData = undefined;
+      }
+    }
+    setSummary(homeSummary(createRationDesk(savedData), todayLocal()));
+  }, []);
+
   return (
-    <main>
-      <h1>Ration Desk</h1>
-      <p>
-        <Link href="/families">Families</Link>
-      </p>
-      <p>
-        <Link href="/stock">Stock</Link>
-      </p>
-      <p>
-        <Link href="/distribution">Distribution</Link>
-      </p>
-      <p>
-        <Link href="/report">Report</Link>
-      </p>
-    </main>
+    <>
+      <Menu current="/" />
+      <main>
+        <h1>Ration Desk</h1>
+        <p className="lead">Today at the welfare desk.</p>
+
+        <div className="cards">
+          <Link className="card" href="/families">
+            <h2>Families</h2>
+            <span className="stat">{summary ? summary.familiesRegistered : "…"}</span>
+            <p>Families registered</p>
+          </Link>
+          <Link className="card" href="/stock">
+            <h2>Stock</h2>
+            <span className="stat">{summary ? summary.lowStockItems.length : "…"}</span>
+            <p>{summary ? describeLow(summary.lowStockItems) : "Items running low"}</p>
+          </Link>
+          <Link className="card" href="/distribution">
+            <h2>Distribution</h2>
+            <span className="stat">{summary ? summary.rationsToday : "…"}</span>
+            <p>Rations given today</p>
+          </Link>
+          <Link className="card" href="/report">
+            <h2>Report</h2>
+            <p>Monthly numbers, families not served and the CSV download.</p>
+          </Link>
+        </div>
+      </main>
+    </>
   );
 }

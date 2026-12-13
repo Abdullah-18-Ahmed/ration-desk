@@ -20,4 +20,4 @@
 ## Change 1: new look
 
 - [x] 12 (R29): Write the 3 tests for low items on Home | Files: tests/02-stock.test.ts | Done when: the 3 tests run and fail
-- [ ] 13 (R27): Give the Stock screen the new look | Files: app/stock/page.tsx | Done when: the R27-b test passes and, by hand, adding and correcting still work
+- [x] 13 (R27): Give the Stock screen the new look | Files: app/stock/page.tsx | Done when: the R27-b test passes and, by hand, adding and correcting still work
