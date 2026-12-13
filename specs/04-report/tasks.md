@@ -24,5 +24,5 @@
 
 ## Change 2: current details in the report
 
-- [ ] 13 (R36): Write the 4 tests | Files: tests/04-report.test.ts | Done when: the 4 tests run and fail
+- [x] 13 (R36): Write the 4 tests | Files: tests/04-report.test.ts | Done when: the 4 tests run and fail
 - [ ] Last (Change 2): run `npm test` and `npm run build`, set the three spec statuses to Done | Done when: both are green

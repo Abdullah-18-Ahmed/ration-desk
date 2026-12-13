@@ -414,3 +414,45 @@ describe("Change 1: rations today on Home", () => {
     expect(homeSummary(desk, TODAY).rationsToday).toBe(1);
   });
 });
+
+describe("Change 2: current status and members", () => {
+  const plenty = stockOf(100, 100, 100, 100, 100);
+  const deskWith = (cnic: string, income: number): RationDesk => {
+    const desk = newDesk();
+    register(desk, cnic, 10, income);
+    for (const item of ITEMS) expect(desk.correctStock(item, plenty[item]).ok).toBe(true);
+    return desk;
+  };
+  const editMembers = (desk: RationDesk, cnic: string, members: number) => {
+    const family = desk.getFamily(cnic)!;
+    const { name, phone, area, income } = family;
+    expect(desk.editFamily(cnic, { name, phone, area, income, members }).ok).toBe(true);
+  };
+
+  it("R35-a: an approved family can get ration", () => {
+    const desk = deskWith(AMNA, 80010);
+    expect(desk.reviewFamily(AMNA, "approve").ok).toBe(true);
+    expect(desk.distribute(AMNA, "2026-12-14").ok).toBe(true);
+  });
+
+  it("R35-b: a rejected family is refused and stock stays", () => {
+    const desk = deskWith(AMNA, 80010);
+    expect(desk.reviewFamily(AMNA, "reject").ok).toBe(true);
+    expect(desk.distribute(AMNA, "2026-12-14").ok).toBe(false);
+    expect(desk.getStock()).toEqual(plenty);
+  });
+
+  it("R35-c: after editing to 4 members the package is Small", () => {
+    const desk = deskWith(FATIMA, 4000);
+    editMembers(desk, FATIMA, 4);
+    const result = desk.distribute(FATIMA, "2026-12-14");
+    expect(result.ok && result.package).toEqual(small);
+  });
+
+  it("R35-d: an edit does not restart or clear the 30 days", () => {
+    const desk = deskWith(FATIMA, 40000);
+    expect(desk.distribute(FATIMA, "2026-12-01").ok).toBe(true);
+    editMembers(desk, FATIMA, 9);
+    expect(desk.distribute(FATIMA, "2026-12-30").ok).toBe(false);
+  });
+});

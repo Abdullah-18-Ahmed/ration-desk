@@ -392,3 +392,131 @@ describe("Change 1: menu and Home", () => {
     expect(homeSummary(desk, TODAY).familiesRegistered).toBe(1);
   });
 });
+
+describe("Change 2: supervisor review and editing", () => {
+  const FATIMA = "42101-1234567-1";
+  const AMNA = "42101-2345678-2";
+  const BILAL = "42101-3456789-3";
+  const SANA = "42101-4567890-4";
+  const UNKNOWN = "42101-9999999-9";
+
+  /** Fatima is eligible, Amna is in review and Bilal is not eligible. */
+  const deskWithThree = (): RationDesk => {
+    const desk = createRationDesk();
+    desk.registerFamily(valid());
+    desk.registerFamily(valid({ name: "Amna Shah", cnic: AMNA, income: 80010 }));
+    desk.registerFamily(valid({ name: "Bilal Ahmed", cnic: BILAL, income: 120010 }));
+    return desk;
+  };
+
+  const edit = (desk: RationDesk, cnic: string, changes: Partial<FamilyInput> = {}) => {
+    const { name, phone, area, members, income } = { ...valid(), ...desk.getFamily(cnic), ...changes };
+    return desk.editFamily(cnic, { name, phone, area, members, income });
+  };
+
+  const statusOf = (desk: RationDesk, cnic: string) => desk.getFamily(cnic)?.status;
+
+  it("R32-a: approving a review family makes it eligible", () => {
+    const desk = deskWithThree();
+    expectAccepted(desk.reviewFamily(AMNA, "approve"), "eligible");
+    expect(statusOf(desk, AMNA)).toBe("eligible");
+  });
+
+  it("R32-b: rejecting a review family makes it not eligible", () => {
+    const desk = deskWithThree();
+    expectAccepted(desk.reviewFamily(AMNA, "reject"), "not_eligible");
+    expect(statusOf(desk, AMNA)).toBe("not_eligible");
+  });
+
+  it("R32-c: an eligible family cannot be rejected", () => {
+    const desk = deskWithThree();
+    expectRefused(desk.reviewFamily(FATIMA, "reject"), /review/i);
+    expect(statusOf(desk, FATIMA)).toBe("eligible");
+  });
+
+  it("R32-d: a not-eligible family cannot be approved", () => {
+    const desk = deskWithThree();
+    expectRefused(desk.reviewFamily(BILAL, "approve"), /review/i);
+    expect(statusOf(desk, BILAL)).toBe("not_eligible");
+  });
+
+  it("R32-e: an unknown CNIC is refused and shown masked", () => {
+    const result = deskWithThree().reviewFamily(UNKNOWN, "approve");
+    expectRefused(result, /42101-\*{7}-9/);
+    if (!result.ok) expect(result.error).not.toContain(UNKNOWN);
+  });
+
+  it("R32-f: an approval is still there after reopening the saved data", () => {
+    const desk = deskWithThree();
+    desk.reviewFamily(AMNA, "approve");
+    expect(statusOf(createRationDesk(desk.getData()), AMNA)).toBe("eligible");
+  });
+
+  it("R33-a: saves a new name, phone and area, trimmed", () => {
+    const desk = deskWithThree();
+    expectAccepted(edit(desk, FATIMA, { name: "  Fatima Noor  ", phone: "03111234567", area: "Korangi" }));
+    expect(desk.getFamily(FATIMA)).toMatchObject({ name: "Fatima Noor", phone: "03111234567", area: "Korangi" });
+  });
+
+  it("R33-b: refuses a 10-digit phone and changes nothing", () => {
+    const desk = deskWithThree();
+    const before = { ...desk.getFamily(FATIMA) };
+    expectRefused(edit(desk, FATIMA, { name: "Fatima Noor", phone: "0300123456" }), /phone/i);
+    expect(desk.getFamily(FATIMA)).toEqual(before);
+  });
+
+  it("R33-c: reports the empty name before 21 members", () => {
+    expectRefused(edit(deskWithThree(), FATIMA, { name: "", members: 21 }), /name/i);
+  });
+
+  it("R33-d: accepts 20 members and refuses 21", () => {
+    const desk = deskWithThree();
+    expectAccepted(edit(desk, FATIMA, { members: 20 }));
+    expectRefused(edit(desk, FATIMA, { members: 21 }), /members/i);
+    expect(desk.getFamily(FATIMA)?.members).toBe(20);
+  });
+
+  it("R33-e: refuses to edit an unknown CNIC and shows it masked", () => {
+    const result = edit(deskWithThree(), UNKNOWN);
+    expectRefused(result, /42101-\*{7}-9/);
+    if (!result.ok) expect(result.error).not.toContain(UNKNOWN);
+  });
+
+  it("R33-f: keeps the CNIC and the registration order", () => {
+    const desk = createRationDesk();
+    desk.registerFamily(valid());
+    desk.registerFamily(valid({ name: "Sana Khan", cnic: SANA }));
+    expectAccepted(edit(desk, FATIMA, { name: "Fatima Noor" }));
+
+    const data = desk.getData() as { families: { cnic: string }[] };
+    expect(data.families.map((family) => family.cnic)).toEqual([FATIMA, SANA]);
+  });
+
+  it("R34-a: a higher income moves an eligible family to review", () => {
+    const desk = deskWithThree();
+    expectAccepted(edit(desk, FATIMA, { income: 80010 }), "review");
+  });
+
+  it("R34-b: a lower income makes a review family eligible", () => {
+    const desk = deskWithThree();
+    expectAccepted(edit(desk, AMNA, { income: 80000 }), "eligible");
+  });
+
+  it("R34-c: editing only the name keeps the supervisor's approval", () => {
+    const desk = deskWithThree();
+    desk.reviewFamily(AMNA, "approve");
+    expectAccepted(edit(desk, AMNA, { name: "Amna Noor" }), "eligible");
+  });
+
+  it("R34-d: a new income puts an approved family back in review", () => {
+    const desk = deskWithThree();
+    desk.reviewFamily(AMNA, "approve");
+    expectAccepted(edit(desk, AMNA, { income: 80020 }), "review");
+  });
+
+  it("R34-e: more members can make a rejected family eligible", () => {
+    const desk = deskWithThree();
+    desk.reviewFamily(AMNA, "reject");
+    expectAccepted(edit(desk, AMNA, { members: 11 }), "eligible");
+  });
+});

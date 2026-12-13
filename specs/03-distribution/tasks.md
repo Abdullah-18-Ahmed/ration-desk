@@ -23,4 +23,4 @@
 
 ## Change 2: current status and members
 
-- [ ] 13 (R35): Write the 4 tests | Files: tests/03-distribution.test.ts | Done when: the 4 tests run and fail
+- [x] 13 (R35): Write the 4 tests | Files: tests/03-distribution.test.ts | Done when: the 4 tests run and fail
