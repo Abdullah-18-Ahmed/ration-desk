@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { homeSummary } from "@/lib/ration-desk";
 import { createRationDesk, ITEMS } from "@/lib/ration-desk";
 import type { Item, RationDesk, Result } from "@/lib/ration-desk";
 
@@ -376,5 +377,40 @@ describe("03 Distribution", () => {
       expect(first.slip).toBe("2026-12-001");
       expect(second.slip).toBe("2026-12-002");
     });
+  });
+});
+
+describe("Change 1: rations today on Home", () => {
+  const TODAY = "2026-12-14";
+  const deskWithTwoFamilies = (stock: Record<Item, number>): RationDesk => {
+    const desk = newDesk();
+    register(desk, FATIMA);
+    register(desk, SANA);
+    for (const item of ITEMS) expect(desk.correctStock(item, stock[item]).ok).toBe(true);
+    return desk;
+  };
+  const plenty = stockOf(100, 100, 100, 100, 100);
+
+  it("R30-a: two families served today count 2", () => {
+    const desk = deskWithTwoFamilies(plenty);
+    expect(desk.distribute(FATIMA, TODAY).ok).toBe(true);
+    expect(desk.distribute(SANA, TODAY).ok).toBe(true);
+
+    expect(homeSummary(desk, TODAY).rationsToday).toBe(2);
+  });
+
+  it("R30-b: a ration given yesterday does not count", () => {
+    const desk = deskWithTwoFamilies(plenty);
+    expect(desk.distribute(FATIMA, "2026-12-13").ok).toBe(true);
+
+    expect(homeSummary(desk, TODAY).rationsToday).toBe(0);
+  });
+
+  it("R30-c: a refused attempt does not count", () => {
+    const desk = deskWithTwoFamilies(large);
+    expect(desk.distribute(FATIMA, TODAY).ok).toBe(true);
+    expect(desk.distribute(SANA, TODAY).ok).toBe(false);
+
+    expect(homeSummary(desk, TODAY).rationsToday).toBe(1);
   });
 });

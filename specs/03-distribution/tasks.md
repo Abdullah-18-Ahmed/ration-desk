@@ -18,5 +18,5 @@
 
 ## Change 1: new look
 
-- [ ] 11 (R30): Write the 3 tests for rations today | Files: tests/03-distribution.test.ts | Done when: the 3 tests run and fail
+- [x] 11 (R30): Write the 3 tests for rations today | Files: tests/03-distribution.test.ts | Done when: the 3 tests run and fail
 - [ ] 12 (R27): Give the Distribution screen the new look | Files: app/distribution/page.tsx | Done when: by hand, giving ration and every refusal still work and only masked CNICs appear

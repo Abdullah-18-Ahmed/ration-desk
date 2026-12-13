@@ -28,7 +28,7 @@ Keep a red test file uncommitted until the code task that makes it pass is green
 
 ## Change 1: new look
 
-- [ ] 19 (R27, R28): Write the 6 tests for the menu, the Home cards and families registered | Files: tests/01-families.test.ts | Done when: the 6 tests run and fail
+- [x] 19 (R27, R28): Write the 6 tests for the menu, the Home cards and families registered | Files: tests/01-families.test.ts | Done when: the 6 tests run and fail
 - [ ] 20 (R28 to R30): Build `homeSummary` | Files: lib/ration-desk.ts | Done when: the R28, R29 and R30 tests pass
 - [ ] 21 (R27): Build the shared menu and style | Files: app/menu.tsx, app/globals.css | Done when: `npm run build` passes
 - [ ] 22 (R27 to R30): Build the new Home screen | Files: app/page.tsx | Done when: the R27-c test passes and, by hand, the three numbers match the saved data

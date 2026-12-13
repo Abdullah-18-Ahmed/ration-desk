@@ -274,3 +274,24 @@ describe("02 Stock", () => {
     });
   });
 });
+
+describe("Change 1: low items on Home", () => {
+  const lowOnHome = (desk: RationDesk): Item[] => rules.homeSummary(desk, "2026-12-14").lowStockItems;
+  const deskWithStock = (stock: Record<Item, number>): RationDesk => {
+    const desk = createRationDesk();
+    for (const item of ITEMS) expect(desk.correctStock(item, stock[item]).ok).toBe(true);
+    return desk;
+  };
+
+  it("R29-a: a new desk shows all five items as low", () => {
+    expect(lowOnHome(createRationDesk())).toEqual(["flour", "rice", "sugar", "oil", "daal"]);
+  });
+
+  it("R29-b: no item is low when all are just above their limits", () => {
+    expect(lowOnHome(deskWithStock({ flour: 6, rice: 6, sugar: 6, oil: 11, daal: 6 }))).toEqual([]);
+  });
+
+  it("R29-c: flour at its limit is the only low item", () => {
+    expect(lowOnHome(deskWithStock({ flour: 5, rice: 100, sugar: 100, oil: 100, daal: 100 }))).toEqual(["flour"]);
+  });
+});
