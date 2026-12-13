@@ -64,7 +64,19 @@ export function maskCnic(cnic: string): string {
   return `${digits.slice(0, 5)}-*******-${digits.slice(-1)}`;
 }
 
-type SavedDesk = { version?: number; families?: Family[]; stock?: Record<string, number> };
+type Distribution = {
+  cnic: string;
+  date: string;
+  slip: string;
+  items: Record<Item, number>;
+};
+
+type SavedDesk = {
+  version?: number;
+  families?: Family[];
+  stock?: Record<string, number>;
+  distributions?: Distribution[];
+};
 
 function trimText(value: string): string {
   return value.trim();
@@ -101,6 +113,15 @@ function statusFor(income: number, members: number): Status {
   return "not_eligible";
 }
 
+/** Whole calendar days between two date-only values like "2026-12-05". */
+function daysBetween(from: string, to: string): number {
+  const [fy, fm, fd] = from.split("-").map(Number);
+  const [ty, tm, td] = to.split("-").map(Number);
+  const start = Date.UTC(fy, fm - 1, fd);
+  const end = Date.UTC(ty, tm - 1, td);
+  return Math.round((end - start) / 86400000);
+}
+
 /** The ration package for a family size: Small for 1 to 4 members, Large for 5 to 20. */
 export function packageFor(members: number): Record<Item, number> {
   if (members <= 4) {
@@ -134,6 +155,10 @@ export function createRationDesk(saved?: DeskData): RationDesk {
       stock[item] = value;
     }
   }
+
+  const distributions: Distribution[] = Array.isArray(data.distributions)
+    ? data.distributions.map((entry) => ({ ...entry, items: { ...entry.items } }))
+    : [];
 
   return {
     registerFamily(input) {
@@ -217,8 +242,55 @@ export function createRationDesk(saved?: DeskData): RationDesk {
       return ITEMS.filter((item) => stock[item] <= LOW_LIMITS[item]);
     },
 
-    distribute() {
-      throw new Error("Not built yet");
+    distribute(cnic, date) {
+      const typed = trimText(cnic);
+      const family = families.find((entry) => entry.cnic === typed);
+      if (!family) {
+        return {
+          ok: false,
+          error: `No family is registered with CNIC ${maskCnic(typed)}`,
+        };
+      }
+
+      if (family.status === "review") {
+        return { ok: false, error: "This family is under review and cannot get ration" };
+      }
+
+      if (family.status === "not_eligible") {
+        return { ok: false, error: "This family is not eligible for ration" };
+      }
+
+      const past = distributions.filter((entry) => entry.cnic === family.cnic);
+      if (past.length > 0) {
+        const last = past.map((entry) => entry.date).reduce((a, b) => (a > b ? a : b));
+        if (daysBetween(last, date) < 30) {
+          return {
+            ok: false,
+            error: "This family already got ration in the last 30 days",
+          };
+        }
+      }
+
+      const pkg = packageFor(family.members);
+      const shortItem = ITEMS.find((item) => stock[item] < pkg[item]);
+      if (shortItem) {
+        return {
+          ok: false,
+          error: `Not enough stock for ${shortItem}`,
+        };
+      }
+
+      for (const item of ITEMS) {
+        stock[item] -= pkg[item];
+      }
+
+      const month = date.slice(0, 7);
+      const given = distributions.filter((entry) => entry.date.slice(0, 7) === month).length;
+      const slip = `${month}-${String(given + 1).padStart(3, "0")}`;
+
+      distributions.push({ cnic: family.cnic, date, slip, items: { ...pkg } });
+
+      return { ok: true, slip, package: pkg };
     },
 
     getMonthlyReport() {
@@ -230,6 +302,7 @@ export function createRationDesk(saved?: DeskData): RationDesk {
         version: 1,
         families: families.map((family) => ({ ...family })),
         stock: { ...stock },
+        distributions: distributions.map((entry) => ({ ...entry, items: { ...entry.items } })),
       };
     },
   };
