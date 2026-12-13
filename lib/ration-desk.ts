@@ -138,6 +138,45 @@ const LOW_LIMITS: Record<Item, number> = {
   daal: 5,
 };
 
+/** Counts each CNIC's family once, in the area it is registered in. */
+function countByArea(families: Family[], cnics: Set<string>): Record<Area, number> {
+  const counts = { "Naya Nazimabad": 0, Orangi: 0, Korangi: 0, Lyari: 0, Malir: 0 } as Record<Area, number>;
+  for (const family of families) {
+    if (cnics.has(family.cnic)) counts[family.area as Area] += 1;
+  }
+  return counts;
+}
+
+/** Adds up the items given in these rations. */
+function totalItems(rations: Distribution[]): Record<Item, number> {
+  const totals = { flour: 0, rice: 0, sugar: 0, oil: 0, daal: 0 } as Record<Item, number>;
+  for (const ration of rations) {
+    for (const item of ITEMS) totals[item] += ration.items[item];
+  }
+  return totals;
+}
+
+/** Puts a CSV field in quotes if it has a comma, a quote or a new line. */
+function csvField(value: string | number): string {
+  const text = String(value);
+  return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
+
+/** The monthly report as a CSV file, with every CNIC masked. */
+export function monthlyReportCsv(desk: RationDesk, month: string): { fileName: string; csv: string } {
+  const report = desk.getMonthlyReport(month);
+  const rows: (string | number)[][] = [
+    ["Part", "Label", "Value"],
+    ["Month", month, ""],
+    ["Families served", "", report.familiesServed],
+    ...AREAS.map((area) => ["Area", area, report.byArea[area]]),
+    ...ITEMS.map((item) => ["Item used", `${item} (${item === "oil" ? "litres" : "kg"})`, report.stockUsed[item]]),
+    ...report.notServed.map((cnic) => ["Not served", desk.getFamily(cnic)?.name ?? "", maskCnic(cnic)]),
+  ];
+  const csv = rows.map((row) => row.map(csvField).join(",")).join("\n");
+  return { fileName: `report-${month}.csv`, csv };
+}
+
 /**
  * Makes a desk. With saved data (from getData), it continues from that data.
  * Each desk keeps its own data: two desks never share families, stock or slips.
@@ -293,8 +332,17 @@ export function createRationDesk(saved?: DeskData): RationDesk {
       return { ok: true, slip, package: pkg };
     },
 
-    getMonthlyReport() {
-      throw new Error("Not built yet");
+    getMonthlyReport(month) {
+      const inMonth = distributions.filter((entry) => entry.date.slice(0, 7) === month);
+      const served = new Set(inMonth.map((entry) => entry.cnic));
+      return {
+        familiesServed: served.size,
+        byArea: countByArea(families, served),
+        stockUsed: totalItems(inMonth),
+        notServed: families
+          .filter((family) => family.status === "eligible" && !served.has(family.cnic))
+          .map((family) => family.cnic),
+      };
     },
 
     getData() {
