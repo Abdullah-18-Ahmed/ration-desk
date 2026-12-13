@@ -63,6 +63,8 @@ The lead's tests use these. They are written in `lib/ration-desk.ts`.
 - Keep every name, input and output in `lib/ration-desk.ts`. Build the insides only.
 - `lib/ration-desk.ts` holds the rules only. No React, no localStorage, no database code in it.
 - If a change card adds a new input, add it to `lib/ration-desk.ts` and to this list.
+- `packageFor(members)`: returns the five amounts for Small (1 to 4 members) or Large (5 to 20).
+- `correctStock(item, quantity)`: sets one item's total to a whole number from 0 up.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
