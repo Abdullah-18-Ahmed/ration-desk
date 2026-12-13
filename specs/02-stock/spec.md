@@ -27,6 +27,8 @@ The desk keeps five items for the families it serves. Without a clear count, vol
 - R15: Stock never goes below 0. Any change that would make an item negative is refused, and that item's amount stays the same.
 - R16 (from the client meeting): A volunteer can correct a wrong stock amount by setting an item's total to a whole number from 0 upward. A total below 0, a fraction, or an item that is not on the list is refused, and the amount stays the same. The low-stock warning uses the corrected amount. No history of stock changes is kept.
 
+- R29 (Change 1): The Home screen shows how many items are running low and names them, using the limits in R14. When no item is low it says so.
+
 ## 4. Acceptance criteria
 - R11-a: Given a new desk, when the stock is checked, then flour, rice, sugar, oil and daal are each 0.
 - R11-b: Given a new desk with 0 of every item, when 12 kg of flour is added, then flour is 12 kg and rice, sugar, oil and daal are still 0.
@@ -61,6 +63,10 @@ The desk keeps five items for the families it serves. Without a clear count, vol
 - R16-e: Given a stock amount, when an item named wheat is corrected to 10, then it is refused and every amount stays the same.
 - R16-f: Given flour stock is 5 kg and is named as running low, when it is corrected to 6, then flour is 6 kg and is no longer named as running low.
 - R16-g: Given flour stock is 12 kg and rice stock is 7 kg, when flour is corrected to 40, then flour is 40 kg and rice stays 7 kg.
+
+- R29-a: Given a new desk, when the Home numbers are worked out, then the low items are flour, rice, sugar, oil and daal.
+- R29-b: Given stock is flour 6, rice 6, sugar 6, oil 11 and daal 6 (all just above the limits), when the Home numbers are worked out, then no item is low.
+- R29-c: Given stock is flour 5 (at the limit), rice 100, sugar 100, oil 100 and daal 100, when the Home numbers are worked out, then the only low item is flour.
 
 ## 5. Edge cases
 - Stock starts at 0, so all five items are low on a new desk until stock is added.
@@ -98,3 +104,4 @@ The desk keeps five items for the families it serves. Without a clear count, vol
 
 ## 8. Change log
 - v1 (2026-12-13): first version, with the client meeting answers.
+- v2 (2026-12-14): Change 1, new look.

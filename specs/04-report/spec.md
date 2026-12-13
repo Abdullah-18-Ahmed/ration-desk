@@ -23,6 +23,8 @@ At the end of the month the desk cannot say how many families it helped, where t
 - R25: List the eligible families that did not get ration in that month. Only families whose status is eligible are listed; review and not-eligible families are never listed. A family that got ration at least once in the month is not listed. Show the family name and the masked CNIC, in the order the families were registered.
 - R26: Let the user download the whole report as a CSV file named `report-YYYY-MM.csv` (for example `report-2026-12.csv`). The CSV shows the same numbers as the screen, lists every area and every item even when 0, and never shows a full CNIC. It has three columns, Part, Label and Value, with a header row, then: one row for the month, one row for families served, one row for each of the five areas, one row for each of the five items (with its unit), and one row for each not-served family (name and masked CNIC). A value that contains a comma or quotes is put in quotes so the file stays valid.
 
+- R31 (Change 1): The Report screen has the same menu as the other screens (R27), with Report marked. The numbers, the not-served list and the download do not change (R22 to R26).
+
 ## 4. Acceptance criteria
 > The examples use made-up families, registered in this order:
 > - Fatima Bibi, `42101-1234567-1`: Orangi, 10 members, Rs 40,000 (Rs 4,000 each), eligible, Large
@@ -65,6 +67,8 @@ At the end of the month the desk cannot say how many families it helped, where t
 - R26-c (masked CNIC only): Given Sana is in the not-served list, when the report is downloaded, then the CSV contains `42101-*******-4` and not `42101-4567890-4`.
 - R26-d (names with a comma): Given an eligible family named `Khan, Sana` got no ration in `2026-12`, when the report is downloaded, then its not-served row shows the name as `"Khan, Sana"` in quotes, so the row still has exactly three columns.
 
+- R31-a: Given the user is on the Report screen, when it is shown, then the menu is there and only Report is marked as the current screen.
+
 ## 5. Edge cases
 - A ration on the 1st or the last day of the month counts; a ration on the last day of the previous month or the first day of the next month does not.
 - A family that gets two rations in the same month counts once in R22, once in its area in R23, and once in R25 (it is not in the not-served list).
@@ -103,3 +107,4 @@ At the end of the month the desk cannot say how many families it helped, where t
 ## 8. Change log
 - v1 (2026-12-13): first version, with the defaults for R22 to R26 recorded in Section 7; one item (families registered after the month) is pending client confirmation.
 - v2 (2026-12-13): defaults in Section 7 confirmed, including families registered after the month. Added full made-up details for the example families, set out the CSV columns in R26, made R26-d use a not-served family (served families are not named in the CSV), and made the R24-d stock clear.
+- v3 (2026-12-14): Change 1, new look.

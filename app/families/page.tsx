@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
-import Link from "next/link";
+import Menu from "../menu";
 import { AREAS, createRationDesk, maskCnic } from "@/lib/ration-desk";
 import type { Family, RationDesk, Status } from "@/lib/ration-desk";
 
@@ -90,98 +90,108 @@ export default function FamiliesPage() {
   }
 
   return (
-    <main>
-      <p>
-        <Link href="/">Home</Link>
-      </p>
-      <h1>Families</h1>
-      <p>Register a family. Only the head of the family&apos;s name is shown in the list with a masked CNIC.</p>
+    <>
+      <Menu current="/families" />
+      <main>
+        <h1>Families</h1>
+        <p className="lead">Register a family. The list shows each CNIC masked.</p>
 
-      <form onSubmit={handleSubmit}>
-        <p>
-          <label htmlFor="name">Head of family</label>
-          <br />
-          <input id="name" value={form.name} onChange={update("name")} />
-        </p>
-        <p>
-          <label htmlFor="cnic">CNIC</label>
-          <br />
-          <input
-            id="cnic"
-            placeholder="42101-1234567-1"
-            value={form.cnic}
-            onChange={update("cnic")}
-          />
-        </p>
-        <p>
-          <label htmlFor="phone">Phone</label>
-          <br />
-          <input
-            id="phone"
-            placeholder="03001234567"
-            value={form.phone}
-            onChange={update("phone")}
-          />
-        </p>
-        <p>
-          <label htmlFor="area">Area</label>
-          <br />
-          <select id="area" value={form.area} onChange={update("area")}>
-            {AREAS.map((area) => (
-              <option key={area} value={area}>
-                {area}
-              </option>
-            ))}
-          </select>
-        </p>
-        <p>
-          <label htmlFor="members">Family members</label>
-          <br />
-          <input
-            id="members"
-            type="number"
-            min={1}
-            max={20}
-            step={1}
-            value={form.members}
-            onChange={update("members")}
-          />
-        </p>
-        <p>
-          <label htmlFor="income">Monthly income (rupees)</label>
-          <br />
-          <input
-            id="income"
-            type="number"
-            min={0}
-            step={1}
-            value={form.income}
-            onChange={update("income")}
-          />
-        </p>
-        <p>
-          <button type="submit" disabled={desk === null}>
-            Save family
-          </button>
-        </p>
-      </form>
+        <section className="panel">
+          <h2>Register a family</h2>
+          <form onSubmit={handleSubmit}>
+            <div className="fields">
+              <p>
+                <label htmlFor="name">Head of family</label>
+                <br />
+                <input id="name" value={form.name} onChange={update("name")} />
+              </p>
+              <p>
+                <label htmlFor="cnic">CNIC</label>
+                <br />
+                <input id="cnic" placeholder="42101-1234567-1" value={form.cnic} onChange={update("cnic")} />
+              </p>
+              <p>
+                <label htmlFor="phone">Phone</label>
+                <br />
+                <input id="phone" placeholder="03001234567" value={form.phone} onChange={update("phone")} />
+              </p>
+              <p>
+                <label htmlFor="area">Area</label>
+                <br />
+                <select id="area" value={form.area} onChange={update("area")}>
+                  {AREAS.map((area) => (
+                    <option key={area} value={area}>
+                      {area}
+                    </option>
+                  ))}
+                </select>
+              </p>
+              <p>
+                <label htmlFor="members">Family members</label>
+                <br />
+                <input
+                  id="members"
+                  type="number"
+                  min={1}
+                  max={20}
+                  step={1}
+                  value={form.members}
+                  onChange={update("members")}
+                />
+              </p>
+              <p>
+                <label htmlFor="income">Monthly income (rupees)</label>
+                <br />
+                <input id="income" type="number" min={0} step={1} value={form.income} onChange={update("income")} />
+              </p>
+            </div>
+            <p>
+              <button type="submit" disabled={desk === null}>
+                Save family
+              </button>
+            </p>
+          </form>
 
-      {error !== "" ? <p role="alert">{error}</p> : null}
-      {savedMessage !== "" ? <p role="status">{savedMessage}</p> : null}
+          {error !== "" ? <p role="alert">{error}</p> : null}
+          {savedMessage !== "" ? <p role="status">{savedMessage}</p> : null}
+        </section>
 
-      <h2>Saved families</h2>
-      {families.length === 0 ? (
-        <p>No families saved yet.</p>
-      ) : (
-        <ul>
-          {families.map((family) => (
-            <li key={family.cnic}>
-              {family.name} | {maskCnic(family.cnic)} | {family.phone} | {family.area} |{" "}
-              {family.members} members | Rs {family.income} | {STATUS_LABEL[family.status]}
-            </li>
-          ))}
-        </ul>
-      )}
-    </main>
+        <section className="panel">
+          <h2>Saved families</h2>
+          {families.length === 0 ? (
+            <p>No families saved yet.</p>
+          ) : (
+            <table>
+              <thead>
+                <tr>
+                  <th>Head of family</th>
+                  <th>CNIC</th>
+                  <th>Phone</th>
+                  <th>Area</th>
+                  <th>Members</th>
+                  <th>Income</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {families.map((family) => (
+                  <tr key={family.cnic}>
+                    <td>{family.name}</td>
+                    <td>{maskCnic(family.cnic)}</td>
+                    <td>{family.phone}</td>
+                    <td>{family.area}</td>
+                    <td>{family.members}</td>
+                    <td>Rs {family.income}</td>
+                    <td>
+                      <span className={`badge badge-${family.status}`}>{STATUS_LABEL[family.status]}</span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </section>
+      </main>
+    </>
   );
 }

@@ -32,6 +32,9 @@ Volunteers write families in a paper register and some families collect twice. T
 - R9: The screen never shows a full CNIC. It shows the first 5 digits, 7 stars and the last digit, like `42101-*******-1`.
 - R10: If any detail is wrong, nothing is saved and one clear message says what to fix. When several details are wrong, the message is for the first wrong field in this order: name, CNIC, phone, area, members, income; the duplicate-CNIC check comes last.
 
+- R27 (Change 1): Every screen shows the same menu with five links, in this order: Home, Families, Stock, Distribution, Report. The menu marks the screen the user is on. The Home screen also shows a card that opens each of the other four screens.
+- R28 (Change 1): The Home screen shows how many families are registered. Every registered family counts, whatever its status. A refused registration does not count.
+
 ## 4. Acceptance criteria
 - R1-a: Given the head's name is `Fatima Bibi` and the other details are valid (CNIC `42101-1234567-1`, phone `03001234567`, area Orangi, 10 members, income Rs 40,000), when the family is registered, then it is accepted and saved as eligible.
 - R1-b: Given the head's name is empty, when the family is registered with valid other details, then it is refused with one message saying the head's name is required, and nothing is saved.
@@ -85,6 +88,13 @@ Volunteers write families in a paper register and some families collect twice. T
 - R10-d: Given a first attempt was refused for phone `0300123456`, when the volunteer corrects it to `03001234567` and registers again, then the family is saved exactly once.
 - R10-e: Given the area is empty and there are 21 members, when the family is registered, then the single message is about the area and nothing is saved.
 
+- R27-a: Given the user is on the Families screen, when it is shown, then the menu has the links Home, Families, Stock, Distribution, Report, in that order.
+- R27-b: Given the user is on the Stock screen, when it is shown, then Stock is marked as the current screen and no other link is.
+- R27-c: Given the user is on the Home screen, when it is shown, then there is a card that opens each of Families, Stock, Distribution and Report.
+- R28-a: Given a new desk, when the Home numbers are worked out, then families registered is 0.
+- R28-b: Given one eligible, one review and one not-eligible family are registered, when the Home numbers are worked out, then families registered is 3.
+- R28-c: Given one family is registered and a second registration with the same CNIC is refused, when the Home numbers are worked out, then families registered is 1.
+
 ## 5. Edge cases
 - Spaces around the name, CNIC, phone and area are removed before checking; ` 42101-1234567-1 ` is accepted as `42101-1234567-1`.
 - A CNIC with spaces around it is the same CNIC for R7, so it is a duplicate.
@@ -103,6 +113,8 @@ Volunteers write families in a paper register and some families collect twice. T
 - Member names, ages or other member details.
 - Duplicate checks by phone or name; only the CNIC is checked.
 
+- A layout for phones (Change 1 is for laptops only).
+
 ## 7. Questions and client answers
 | Question | Client's answer |
 |---|---|
@@ -111,5 +123,9 @@ Volunteers write families in a paper register and some families collect twice. T
 | Is income 0 allowed? Are decimal members allowed? | Income 0 is allowed. Members must be a whole number from 1 to 20. |
 | When several fields are wrong, what is shown? | One message for the first wrong field, in this order: name, CNIC, phone, area, members, income; the duplicate-CNIC check is last. |
 
+| (Change 1) Which families does the Home number count? | All registered families. Chosen by the developer. |
+| (Change 1) Which screen sizes must the new look fit? | Laptop only. Chosen by the developer. |
+
 ## 8. Change log
 - v1 (2026-12-13): first version, with the client meeting answers.
+- v2 (2026-12-14): Change 1, new look.

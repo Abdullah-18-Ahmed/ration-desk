@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import ReportScreen from "@/app/report/page";
+import { currentLabels, draw } from "./menu-links";
 import { createRationDesk, ITEMS, monthlyReportCsv } from "@/lib/ration-desk";
 import type { Area, Item, RationDesk } from "@/lib/ration-desk";
 
@@ -267,5 +269,11 @@ describe("R26 CSV download", () => {
     const { csv } = monthlyReportCsv(desk, DECEMBER);
 
     expect(rows(csv)).toContain('Not served,"Khan, Sana",42101-*******-4');
+  });
+});
+
+describe("Change 1: Report menu", () => {
+  it("R31-a: the Report screen marks only Report as current", () => {
+    expect(currentLabels(draw(ReportScreen))).toEqual(["Report"]);
   });
 });

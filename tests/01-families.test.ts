@@ -1,4 +1,9 @@
 import { describe, expect, it } from "vitest";
+import HomeScreen from "@/app/page";
+import FamiliesScreen from "@/app/families/page";
+import StockScreen from "@/app/stock/page";
+import { homeSummary } from "@/lib/ration-desk";
+import { currentLabels, draw, menuLinks } from "./menu-links";
 import { createRationDesk, maskCnic } from "@/lib/ration-desk";
 import type { FamilyInput, RationDesk, Result, Status } from "@/lib/ration-desk";
 
@@ -335,5 +340,55 @@ describe("01 Families", () => {
       expectRefused(result, /area/i);
       expect(savedCount(desk)).toBe(0);
     });
+  });
+});
+
+describe("Change 1: menu and Home", () => {
+  const TODAY = "2026-12-14";
+  const register = (desk: RationDesk, overrides: Partial<FamilyInput> = {}) =>
+    desk.registerFamily(valid(overrides));
+
+  it("R27-a: the Families screen has the five menu links in order", () => {
+    expect(menuLinks(draw(FamiliesScreen)).map((link) => link.label)).toEqual([
+      "Home",
+      "Families",
+      "Stock",
+      "Distribution",
+      "Report",
+    ]);
+  });
+
+  it("R27-b: the Stock screen marks only Stock as current", () => {
+    expect(currentLabels(draw(StockScreen))).toEqual(["Stock"]);
+  });
+
+  it("R27-c: the Home screen has a card for each of the other four screens", () => {
+    const links = draw(HomeScreen).match(/<a [^>]*>/g) ?? [];
+    const cards = links
+      .filter((tag) => /class="card[ "]/.test(tag))
+      .map((tag) => tag.match(/href="([^"]*)"/)?.[1]);
+
+    expect(cards).toEqual(["/families", "/stock", "/distribution", "/report"]);
+  });
+
+  it("R28-a: a new desk has 0 families registered", () => {
+    expect(homeSummary(createRationDesk(), TODAY).familiesRegistered).toBe(0);
+  });
+
+  it("R28-b: eligible, review and not-eligible families all count", () => {
+    const desk = createRationDesk();
+    register(desk);
+    register(desk, { cnic: "42101-2345678-2", income: 80010 });
+    register(desk, { cnic: "42101-3456789-3", income: 120010 });
+
+    expect(homeSummary(desk, TODAY).familiesRegistered).toBe(3);
+  });
+
+  it("R28-c: a refused registration does not count", () => {
+    const desk = createRationDesk();
+    register(desk);
+    expect(register(desk).ok).toBe(false);
+
+    expect(homeSummary(desk, TODAY).familiesRegistered).toBe(1);
   });
 });
