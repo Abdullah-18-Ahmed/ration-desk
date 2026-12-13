@@ -1,7 +1,7 @@
 # Spec: Distribution day
 
 - Feature: 03 Distribution
-- Status: Done
+- Status: Draft
 <!-- Draft = being written. Checked = you checked it against the brief. Done = merged. -->
 
 > A spec says WHAT and WHY. Do not write code, file names or libraries here.
@@ -27,6 +27,7 @@ Once a month the desk hands free ration to the families it serves. Today the pap
 > Note: Feature 2 also uses the number R16 for the stock correction. In this feature, R16 is the client brief's rule: only eligible families get ration.
 
 - R30 (Change 1): The Home screen shows how many rations were given today. Only successful rations dated today count.
+- R35 (Change 2): Giving ration uses the family's current status and members. A family approved by the supervisor can get ration and a rejected one cannot. Editing a family does not change past rations or restart the 30 days.
 
 ## 4. Acceptance criteria
 - R16-a: Given Fatima Bibi is eligible (10 members, income Rs 40,000, Rs 4,000 each) and stock is 60/30/10/10/10, when she is given ration, then it is accepted and she gets the Large package.
@@ -58,6 +59,10 @@ Once a month the desk hands free ration to the families it serves. Today the pap
 - R30-a: Given two families got ration on `2026-12-14`, when the Home numbers are worked out for `2026-12-14`, then rations today is 2.
 - R30-b: Given a family got ration on `2026-12-13`, when the Home numbers are worked out for `2026-12-14`, then rations today is 0.
 - R30-c: Given one family got ration on `2026-12-14` and another family's attempt that day was refused for short stock, when the Home numbers are worked out for `2026-12-14`, then rations today is 1.
+- R35-a: Given Amna was approved and stock is full, when Amna is given ration, then it is accepted.
+- R35-b: Given Amna was rejected and stock is full, when Amna is given ration, then it is refused and the stock does not change.
+- R35-c: Given Fatima's members are edited from 10 to 4 and Fatima stays eligible, when Fatima is given ration, then it is the Small package.
+- R35-d: Given Fatima got ration on `2026-12-01` and was then edited, when Fatima is tried on `2026-12-30`, then it is refused for the 30 days.
 
 ## 5. Edge cases
 - Day 30 is allowed; day 29 is refused. The 30 days may cross a month, for example `2026-12-20` to `2027-01-19`.
@@ -74,7 +79,7 @@ Once a month the desk hands free ration to the families it serves. Today the pap
 - When more than one refusal applies, one message is shown in this order: not registered, then status, then 30 days, then stock.
 
 ## 6. Not included
-- A supervisor approving, rejecting or changing a review family; that is version 2. A review family never gets ration in this version.
+- Approving, rejecting or editing a family on this screen; that is on the Families screen (R32 to R34).
 - Part rations, smaller packages or swaps for a missing item.
 - Collecting ration by a person other than the family's head CNIC.
 - Editing, cancelling or returning a ration after it is given.
@@ -84,7 +89,7 @@ Once a month the desk hands free ration to the families it serves. Today the pap
 - Reports of who got ration or what was used; that is Feature 4.
 - Changing the package sizes; those are Feature 2.
 - Backdating a ration.
-- Deleting or editing families.
+- Deleting families.
 - Stock kept separately for each area.
 
 ## 7. Questions and client answers
@@ -95,7 +100,9 @@ Once a month the desk hands free ration to the families it serves. Today the pap
 | Can a volunteer choose an earlier date? | No. The screen always uses today's date. |
 | Who gets ration? | Only eligible families. Review and not-eligible families are refused. |
 | Does a refused attempt use a slip or reset the 30 days? | No. Only a successful ration counts. |
+| (Change 2) Can a family approved by a supervisor get ration? | Yes, it is eligible like any other. |
 
 ## 8. Change log
 - v1 (2026-12-13): first version, with the client meeting answers.
 - v2 (2026-12-14): Change 1, new look.
+- v3 (2026-12-14): Change 2, supervisor review and editing families.

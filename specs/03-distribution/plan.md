@@ -102,3 +102,14 @@ The Distribution screen gets the shared menu and style (see the 01 Families plan
 | R30-a | tests/03-distribution.test.ts |
 | R30-b | tests/03-distribution.test.ts |
 | R30-c | tests/03-distribution.test.ts |
+
+## Change 2: current status and members (R35)
+
+No new code is expected: giving ration already reads the saved family. The tests prove it.
+
+| Test name | Test file |
+|---|---|
+| R35-a | tests/03-distribution.test.ts |
+| R35-b | tests/03-distribution.test.ts |
+| R35-c | tests/03-distribution.test.ts |
+| R35-d | tests/03-distribution.test.ts |

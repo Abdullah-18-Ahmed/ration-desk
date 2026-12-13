@@ -28,6 +28,12 @@ export type FamilyInput = {
 
 export type Family = FamilyInput & { status: Status };
 
+/** The details that can be edited. The CNIC cannot be changed. */
+export type FamilyEdit = Omit<FamilyInput, "cnic">;
+
+/** What a supervisor decides about a family in review. */
+export type ReviewDecision = "approve" | "reject";
+
 /** Every action returns { ok: true, ... } or { ok: false, error: "clear message" }. */
 export type Fail = { ok: false; error: string };
 export type Result<T = object> = ({ ok: true } & T) | Fail;
@@ -52,6 +58,8 @@ export type DeskData = unknown;
 export type RationDesk = {
   registerFamily(input: FamilyInput): Result<{ status: Status }>;
   getFamily(cnic: string): Family | undefined;
+  reviewFamily(cnic: string, decision: ReviewDecision): Result<{ status: Status }>;
+  editFamily(cnic: string, changes: FamilyEdit): Result<{ status: Status }>;
   addStock(item: string, quantity: number): Result;
   correctStock(item: string, quantity: number): Result;
   getStock(): Record<Item, number>;
@@ -266,6 +274,14 @@ export function createRationDesk(saved?: DeskData): RationDesk {
 
     getFamily(cnic) {
       return families.find((family) => family.cnic === trimText(cnic));
+    },
+
+    reviewFamily() {
+      throw new Error("Not built yet");
+    },
+
+    editFamily() {
+      throw new Error("Not built yet");
     },
 
     addStock(item, quantity) {

@@ -20,3 +20,7 @@
 
 - [x] 11 (R30): Write the 3 tests for rations today | Files: tests/03-distribution.test.ts | Done when: the 3 tests run and fail
 - [x] 12 (R27): Give the Distribution screen the new look | Files: app/distribution/page.tsx | Done when: by hand, giving ration and every refusal still work and only masked CNICs appear
+
+## Change 2: current status and members
+
+- [ ] 13 (R35): Write the 4 tests | Files: tests/03-distribution.test.ts | Done when: the 4 tests run and fail
