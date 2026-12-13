@@ -128,6 +128,15 @@ function statusFor(income: number, members: number): Status {
   return "not_eligible";
 }
 
+/** The message for the first wrong detail after the name and CNIC, or undefined if all are right. */
+function detailsError(phone: string, area: string, members: number, income: number): string | undefined {
+  if (!isPhone(phone)) return "Phone must be 11 digits and start with 03";
+  if (!isArea(area)) return "Area must be one of: Naya Nazimabad, Orangi, Korangi, Lyari, Malir";
+  if (!isMemberCount(members)) return "Family members must be a whole number from 1 to 20";
+  if (!isIncome(income)) return "Income must be a whole number of rupees, 0 or more";
+  return undefined;
+}
+
 /** Whole calendar days between two date-only values like "2026-12-05". */
 function daysBetween(from: string, to: string): number {
   const [fy, fm, fd] = from.split("-").map(Number);
@@ -235,25 +244,9 @@ export function createRationDesk(saved?: DeskData): RationDesk {
       }
 
       const phone = trimText(input.phone);
-      if (!isPhone(phone)) {
-        return { ok: false, error: "Phone must be 11 digits and start with 03" };
-      }
-
       const area = trimText(input.area);
-      if (!isArea(area)) {
-        return {
-          ok: false,
-          error: "Area must be one of: Naya Nazimabad, Orangi, Korangi, Lyari, Malir",
-        };
-      }
-
-      if (!isMemberCount(input.members)) {
-        return { ok: false, error: "Family members must be a whole number from 1 to 20" };
-      }
-
-      if (!isIncome(input.income)) {
-        return { ok: false, error: "Income must be a whole number of rupees, 0 or more" };
-      }
+      const error = detailsError(phone, area, input.members, input.income);
+      if (error) return { ok: false, error };
 
       if (families.some((family) => family.cnic === cnic)) {
         return { ok: false, error: "This CNIC is already registered" };
@@ -276,12 +269,43 @@ export function createRationDesk(saved?: DeskData): RationDesk {
       return families.find((family) => family.cnic === trimText(cnic));
     },
 
-    reviewFamily() {
-      throw new Error("Not built yet");
+    reviewFamily(cnic, decision) {
+      const typed = trimText(cnic);
+      const family = families.find((entry) => entry.cnic === typed);
+      if (!family) {
+        return { ok: false, error: `No family is registered with CNIC ${maskCnic(typed)}` };
+      }
+      if (family.status !== "review") {
+        return { ok: false, error: "Only a family in review can be approved or rejected" };
+      }
+      if (decision !== "approve" && decision !== "reject") {
+        return { ok: false, error: "Decision must be approve or reject" };
+      }
+      family.status = decision === "approve" ? "eligible" : "not_eligible";
+      return { ok: true, status: family.status };
     },
 
-    editFamily() {
-      throw new Error("Not built yet");
+    editFamily(cnic, changes) {
+      const typed = trimText(cnic);
+      const family = families.find((entry) => entry.cnic === typed);
+      if (!family) {
+        return { ok: false, error: `No family is registered with CNIC ${maskCnic(typed)}` };
+      }
+
+      const name = trimText(changes.name);
+      if (!name) return { ok: false, error: "Head name is required" };
+
+      const phone = trimText(changes.phone);
+      const area = trimText(changes.area);
+      const { members, income } = changes;
+      const error = detailsError(phone, area, members, income);
+      if (error) return { ok: false, error };
+
+      // A supervisor's decision stays unless the members or income change.
+      const status =
+        members !== family.members || income !== family.income ? statusFor(income, members) : family.status;
+      Object.assign(family, { name, phone, area, members, income, status });
+      return { ok: true, status };
     },
 
     addStock(item, quantity) {

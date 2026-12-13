@@ -37,6 +37,6 @@ Keep a red test file uncommitted until the code task that makes it pass is green
 ## Change 2: supervisor review and editing
 
 - [x] 24 (R32 to R34): Write the 17 tests | Files: tests/01-families.test.ts | Done when: the 17 tests run and fail
-- [ ] 25 (R32): Build `reviewFamily` | Files: lib/ration-desk.ts | Done when: the R32 tests pass
-- [ ] 26 (R33, R34): Build `editFamily` with the registration checks | Files: lib/ration-desk.ts | Done when: the R33 and R34 tests pass and the old family tests still pass
-- [ ] 27 (R32 to R34): Add Approve, Reject and Edit to the Families screen | Files: app/families/page.tsx | Done when: by hand, both decisions and an edit are saved, a bad edit shows one message, and only masked CNICs appear
+- [x] 25 (R32): Build `reviewFamily` | Files: lib/ration-desk.ts | Done when: the R32 tests pass
+- [x] 26 (R33, R34): Build `editFamily` with the registration checks | Files: lib/ration-desk.ts | Done when: the R33 and R34 tests pass and the old family tests still pass
+- [x] 27 (R32 to R34): Add Approve, Reject and Edit to the Families screen | Files: app/families/page.tsx | Done when: by hand, both decisions and an edit are saved, a bad edit shows one message, and only masked CNICs appear

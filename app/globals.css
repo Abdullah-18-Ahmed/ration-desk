@@ -260,3 +260,35 @@ td input {
   color: var(--red);
   background: var(--red-soft);
 }
+
+.actions {
+  display: flex;
+  gap: 8px;
+}
+
+td .actions button {
+  padding: 4px 10px;
+  font-size: 0.85rem;
+}
+
+button.secondary {
+  color: var(--green-dark);
+  background: var(--green-soft);
+}
+
+button.secondary:hover {
+  background: #d3e8dd;
+}
+
+button.danger {
+  background: var(--red);
+}
+
+button.danger:hover {
+  background: #7f2323;
+}
+
+input:disabled {
+  color: var(--muted);
+  background: var(--page);
+}

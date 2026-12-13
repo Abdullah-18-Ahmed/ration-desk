@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import Menu from "../menu";
 import { AREAS, createRationDesk, maskCnic } from "@/lib/ration-desk";
-import type { Family, RationDesk, Status } from "@/lib/ration-desk";
+import type { Family, RationDesk, ReviewDecision, Status } from "@/lib/ration-desk";
 
 const STORAGE_KEY = "ration-desk";
 
@@ -18,7 +18,7 @@ const EMPTY_FORM = {
   name: "",
   cnic: "",
   phone: "",
-  area: AREAS[0],
+  area: AREAS[0] as string,
   members: "",
   income: "",
 };
@@ -40,6 +40,9 @@ export default function FamiliesPage() {
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [error, setError] = useState("");
   const [savedMessage, setSavedMessage] = useState("");
+  const [editing, setEditing] = useState<string | null>(null); // CNIC of the family being edited
+  const [listError, setListError] = useState("");
+  const [listMessage, setListMessage] = useState("");
 
   useEffect(() => {
     let savedData: unknown;
@@ -67,26 +70,72 @@ export default function FamiliesPage() {
     if (!desk) return;
 
     const savedName = form.name.trim();
-    const result = desk.registerFamily({
+    const details = {
       name: form.name,
-      cnic: form.cnic,
       phone: form.phone,
       area: form.area,
       members: toNumber(form.members),
       income: toNumber(form.income),
-    });
+    };
+    const result =
+      editing === null ? desk.registerFamily({ ...details, cnic: form.cnic }) : desk.editFamily(editing, details);
 
+    setListError("");
+    setListMessage("");
     if (!result.ok) {
       setError(result.error);
       setSavedMessage("");
       return;
     }
 
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(desk.getData()));
+    remember(desk);
     setError("");
-    setSavedMessage(`${savedName} saved: ${STATUS_LABEL[result.status]}`);
-    setFamilies(familiesOf(desk));
+    setSavedMessage(`${savedName} ${editing === null ? "saved" : "updated"}: ${STATUS_LABEL[result.status]}`);
+    stopEditing();
+  }
+
+  function remember(nextDesk: RationDesk) {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(nextDesk.getData()));
+    setFamilies(familiesOf(nextDesk));
+  }
+
+  function stopEditing() {
+    setEditing(null);
     setForm(EMPTY_FORM);
+  }
+
+  function startEditing(family: Family) {
+    setEditing(family.cnic);
+    setForm({
+      name: family.name,
+      cnic: "",
+      phone: family.phone,
+      area: family.area,
+      members: String(family.members),
+      income: String(family.income),
+    });
+    setError("");
+    setSavedMessage("");
+    setListError("");
+    setListMessage("");
+    window.scrollTo(0, 0);
+  }
+
+  function handleReview(family: Family, decision: ReviewDecision) {
+    if (!desk) return;
+
+    const result = desk.reviewFamily(family.cnic, decision);
+    setError("");
+    setSavedMessage("");
+    if (!result.ok) {
+      setListError(result.error);
+      setListMessage("");
+      return;
+    }
+
+    remember(desk);
+    setListError("");
+    setListMessage(`${family.name} ${decision === "approve" ? "approved" : "rejected"}: ${STATUS_LABEL[result.status]}`);
   }
 
   return (
@@ -94,10 +143,10 @@ export default function FamiliesPage() {
       <Menu current="/families" />
       <main>
         <h1>Families</h1>
-        <p className="lead">Register a family. The list shows each CNIC masked.</p>
+        <p className="lead">Register a family, edit its details, or decide on families in review.</p>
 
         <section className="panel">
-          <h2>Register a family</h2>
+          <h2>{editing === null ? "Register a family" : "Edit family"}</h2>
           <form onSubmit={handleSubmit}>
             <div className="fields">
               <p>
@@ -108,7 +157,11 @@ export default function FamiliesPage() {
               <p>
                 <label htmlFor="cnic">CNIC</label>
                 <br />
-                <input id="cnic" placeholder="42101-1234567-1" value={form.cnic} onChange={update("cnic")} />
+                {editing === null ? (
+                  <input id="cnic" placeholder="42101-1234567-1" value={form.cnic} onChange={update("cnic")} />
+                ) : (
+                  <input id="cnic" value={maskCnic(editing)} disabled />
+                )}
               </p>
               <p>
                 <label htmlFor="phone">Phone</label>
@@ -145,10 +198,22 @@ export default function FamiliesPage() {
                 <input id="income" type="number" min={0} step={1} value={form.income} onChange={update("income")} />
               </p>
             </div>
-            <p>
+            <p className="actions">
               <button type="submit" disabled={desk === null}>
-                Save family
+                {editing === null ? "Save family" : "Save changes"}
               </button>
+              {editing !== null ? (
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={() => {
+                    stopEditing();
+                    setError("");
+                  }}
+                >
+                  Cancel
+                </button>
+              ) : null}
             </p>
           </form>
 
@@ -158,6 +223,8 @@ export default function FamiliesPage() {
 
         <section className="panel">
           <h2>Saved families</h2>
+          {listError !== "" ? <p role="alert">{listError}</p> : null}
+          {listMessage !== "" ? <p role="status">{listMessage}</p> : null}
           {families.length === 0 ? (
             <p>No families saved yet.</p>
           ) : (
@@ -171,6 +238,7 @@ export default function FamiliesPage() {
                   <th>Members</th>
                   <th>Income</th>
                   <th>Status</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -184,6 +252,23 @@ export default function FamiliesPage() {
                     <td>Rs {family.income}</td>
                     <td>
                       <span className={`badge badge-${family.status}`}>{STATUS_LABEL[family.status]}</span>
+                    </td>
+                    <td>
+                      <div className="actions">
+                        <button type="button" className="secondary" onClick={() => startEditing(family)}>
+                          Edit
+                        </button>
+                        {family.status === "review" ? (
+                          <>
+                            <button type="button" onClick={() => handleReview(family, "approve")}>
+                              Approve
+                            </button>
+                            <button type="button" className="danger" onClick={() => handleReview(family, "reject")}>
+                              Reject
+                            </button>
+                          </>
+                        ) : null}
+                      </div>
                     </td>
                   </tr>
                 ))}
