@@ -100,3 +100,11 @@ The screen loads the whole desk from the browser (key `ration-desk`) and never c
 - A month string that is not `YYYY-MM` matches no rations, so the report shows zeros. The screen's month picker only sends valid months.
 - Names with commas or quotes would break the CSV columns without quoting; R26-d checks this.
 - The download uses a browser Blob, so it cannot be unit-tested; the CSV text itself is tested in lib.
+
+## Change 1: new look (R31)
+
+The Report screen gets the shared menu and style (see the 01 Families plan). Report rules and the CSV do not change.
+
+| Test name | Test file |
+|---|---|
+| R31-a | tests/04-report.test.ts |

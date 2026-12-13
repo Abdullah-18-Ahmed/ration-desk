@@ -115,3 +115,44 @@ Internal helpers, not new exports: `trimText`, one small check per field (name, 
 - A full CNIC leaking to the screen or console: the list renders only `maskCnic(...)`, and the page never logs the raw input.
 - Next.js 16.5.1 differs from older versions: read the guides in `node_modules/next/dist/docs/` before building the page.
 - The page is not covered by Vitest (node environment): check it by hand in the browser, then rely on `npm run build`.
+
+## Change 1: new look (R27, R28)
+
+### Approach
+One shared menu and one shared style, used by every screen. Plain CSS in `app/globals.css`, no new library. The Home numbers come from a new rules function, so the screen only shows them. No saved data changes.
+
+### Look
+- Calm green: light grey-green page, white cards, green (`#1f7a4d`) menu bar and buttons.
+- Menu bar across the top; content in a centred column about 1040px wide (laptop only).
+- Forms and sections in cards, lists as tables, statuses as coloured labels that keep the word.
+- Success messages in green boxes, error messages in red boxes.
+
+### Files
+| File | New or changed | What it does |
+|---|---|---|
+| lib/ration-desk.ts | changed | Adds `homeSummary` |
+| app/menu.tsx | new | The shared menu; each screen says which one it is |
+| app/globals.css | changed | The shared style |
+| app/page.tsx | changed | Menu, live numbers and four cards |
+| app/families/page.tsx | changed | New look; the family list becomes a table |
+
+### Functions
+| Function | Input | Output | Rules |
+|---|---|---|---|
+| homeSummary(desk, today) | a desk and a date like `2026-12-14` | { familiesRegistered, lowStockItems, rationsToday } | R28 to R30 |
+
+### Test plan
+| Test name | Test file |
+|---|---|
+| R27-a | tests/01-families.test.ts |
+| R27-b | tests/01-families.test.ts |
+| R27-c | tests/01-families.test.ts |
+| R28-a | tests/01-families.test.ts |
+| R28-b | tests/01-families.test.ts |
+| R28-c | tests/01-families.test.ts |
+
+Screens are tested by drawing them to text with `react-dom/server`, which is already installed.
+
+### Risks
+- A restyled screen could show a full CNIC (R9): check every screen by hand.
+- Numbers that load from the browser are not in the drawn text, so check them by hand on the Home screen.

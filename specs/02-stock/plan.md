@@ -95,3 +95,13 @@ One message shows a refusal or a save result. The screen loads the whole desk fr
 - The stock screen must save the whole desk, not only stock; otherwise families disappear. Test by saving a family, then adding stock and refreshing.
 - The browser can send a blank or fractional quantity. The page turns a blank box into "not a number" and lib refuses it, so the rule is checked in one place.
 - Low-list order is not a rule. The implementation uses the fixed item order; tests check the set of items.
+
+## Change 1: new look (R29)
+
+The Stock screen gets the shared menu and style (see the 01 Families plan). The Home low-stock number comes from `homeSummary`, using the existing low-stock limits.
+
+| Test name | Test file |
+|---|---|
+| R29-a | tests/02-stock.test.ts |
+| R29-b | tests/02-stock.test.ts |
+| R29-c | tests/02-stock.test.ts |

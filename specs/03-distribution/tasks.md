@@ -15,3 +15,8 @@
 - [x] 9 (R16 to R21): Build the distribution screen with the CNIC box, today's date, one message and today's slips; save and reload the whole desk | Files: app/distribution/page.tsx | Done when: by hand, an eligible family gets a slip, each refusal shows one message, the list shows only masked CNICs, data stays after refresh, and a saved family is still there
 - [x] 10 (R16 to R21): Add a Distribution link on the home page | Files: app/page.tsx | Done when: the link opens the distribution screen and the other links still work
 - [x] Last: run `npm test` and `npm run build`, set the spec status to Done | Done when: both are green
+
+## Change 1: new look
+
+- [ ] 11 (R30): Write the 3 tests for rations today | Files: tests/03-distribution.test.ts | Done when: the 3 tests run and fail
+- [ ] 12 (R27): Give the Distribution screen the new look | Files: app/distribution/page.tsx | Done when: by hand, giving ration and every refusal still work and only masked CNICs appear

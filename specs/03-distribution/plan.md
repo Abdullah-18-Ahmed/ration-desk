@@ -92,3 +92,13 @@ The screen loads the whole desk from the browser and saves the whole desk after 
 - A short item must stop the whole ration before any deduction. Test daal 0 and check the other four amounts are unchanged.
 - The screen must save the whole desk, not only the ration list, or families and stock can disappear.
 - The screen's date comes from the browser's local date; tests pass their own dates.
+
+## Change 1: new look (R30)
+
+The Distribution screen gets the shared menu and style (see the 01 Families plan). The Home rations number comes from `homeSummary`.
+
+| Test name | Test file |
+|---|---|
+| R30-a | tests/03-distribution.test.ts |
+| R30-b | tests/03-distribution.test.ts |
+| R30-c | tests/03-distribution.test.ts |

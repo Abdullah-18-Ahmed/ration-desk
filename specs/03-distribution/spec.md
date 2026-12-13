@@ -1,7 +1,7 @@
 # Spec: Distribution day
 
 - Feature: 03 Distribution
-- Status: Done
+- Status: Draft
 <!-- Draft = being written. Checked = you checked it against the brief. Done = merged. -->
 
 > A spec says WHAT and WHY. Do not write code, file names or libraries here.
@@ -25,6 +25,8 @@ Once a month the desk hands free ration to the families it serves. Today the pap
 - R21: Every successful ration gets a slip number in the form `2026-12-001`: the year, the month, then a counter that starts at 001 and resets each calendar month. A refused attempt gets no slip number.
 
 > Note: Feature 2 also uses the number R16 for the stock correction. In this feature, R16 is the client brief's rule: only eligible families get ration.
+
+- R30 (Change 1): The Home screen shows how many rations were given today. Only successful rations dated today count.
 
 ## 4. Acceptance criteria
 - R16-a: Given Fatima Bibi is eligible (10 members, income Rs 40,000, Rs 4,000 each) and stock is 60/30/10/10/10, when she is given ration, then it is accepted and she gets the Large package.
@@ -52,6 +54,10 @@ Once a month the desk hands free ration to the families it serves. Today the pap
 - R21-c: Given December 2026 ended with slip `2026-12-002`, when an eligible family is given ration on `2027-01-05`, then the slip is `2027-01-001`.
 - R21-d: Given no ration has been given in December 2026, when an attempt is refused and then an eligible family is given ration, then the slip is `2026-12-001`.
 - R21-e: Given two eligible families are given ration on the same day, then their slips are `2026-12-001` and `2026-12-002`.
+
+- R30-a: Given two families got ration on `2026-12-14`, when the Home numbers are worked out for `2026-12-14`, then rations today is 2.
+- R30-b: Given a family got ration on `2026-12-13`, when the Home numbers are worked out for `2026-12-14`, then rations today is 0.
+- R30-c: Given one family got ration on `2026-12-14` and another family's attempt that day was refused for short stock, when the Home numbers are worked out for `2026-12-14`, then rations today is 1.
 
 ## 5. Edge cases
 - Day 30 is allowed; day 29 is refused. The 30 days may cross a month, for example `2026-12-20` to `2027-01-19`.
@@ -92,3 +98,4 @@ Once a month the desk hands free ration to the families it serves. Today the pap
 
 ## 8. Change log
 - v1 (2026-12-13): first version, with the client meeting answers.
+- v2 (2026-12-14): Change 1, new look.

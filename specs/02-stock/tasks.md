@@ -16,3 +16,8 @@
 - [x] 10 (R13): Show the Small and Large packages on the stock screen | Files: app/stock/page.tsx | Done when: both packages show the exact five amounts and `npm run build` passes
 - [x] 11 (R11 to R16): Add a Stock link on the home page | Files: app/page.tsx | Done when: the link opens the stock screen and the Families link still works
 - [x] Last: run `npm test` and `npm run build`, set the spec status to Done | Done when: both are green
+
+## Change 1: new look
+
+- [ ] 12 (R29): Write the 3 tests for low items on Home | Files: tests/02-stock.test.ts | Done when: the 3 tests run and fail
+- [ ] 13 (R27): Give the Stock screen the new look | Files: app/stock/page.tsx | Done when: the R27-b test passes and, by hand, adding and correcting still work

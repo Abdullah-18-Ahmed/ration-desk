@@ -39,6 +39,13 @@ export type MonthlyReport = {
   notServed: string[]; // CNICs of eligible families not served in this month, in the order they were registered
 };
 
+/** The live numbers on the Home screen. */
+export type HomeSummary = {
+  familiesRegistered: number; // every registered family, whatever its status
+  lowStockItems: Item[]; // items at or below their low limit
+  rationsToday: number; // successful rations dated today
+};
+
 /** All saved data. The page saves this (for example in localStorage) and gives it back next time. */
 export type DeskData = unknown;
 
@@ -175,6 +182,11 @@ export function monthlyReportCsv(desk: RationDesk, month: string): { fileName: s
   ];
   const csv = rows.map((row) => row.map(csvField).join(",")).join("\n");
   return { fileName: `report-${month}.csv`, csv };
+}
+
+/** The Home numbers for one day. `today` is like "2026-12-14". */
+export function homeSummary(desk: RationDesk, today: string): HomeSummary {
+  throw new Error("Not built yet");
 }
 
 /**

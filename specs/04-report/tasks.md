@@ -15,3 +15,9 @@
 - [x] 9 (R26): Build monthlyReportCsv with masked CNICs and quoting; list it in AGENTS.md and CLAUDE.md section 10 | Files: lib/ration-desk.ts, AGENTS.md, CLAUDE.md | Done when: task 8 tests pass
 - [x] 10 (R22 to R26): Build the report screen with the month picker, the four parts and Download CSV; add a Report link on the home page | Files: app/report/page.tsx, app/page.tsx | Done when: by hand, the numbers match the rations given, an empty month shows all zeros, only masked CNICs appear, and the downloaded file opens with the right name
 - [x] Last: run `npm test` and `npm run build`, set the spec status to Done | Done when: both are green
+
+## Change 1: new look
+
+- [ ] 11 (R31): Write the test for the Report menu | Files: tests/04-report.test.ts | Done when: the test runs and fails
+- [ ] 12 (R31): Give the Report screen the new look | Files: app/report/page.tsx | Done when: the R31-a test passes and, by hand, the numbers and the download are as before
+- [ ] Last (Change 1): run `npm test` and `npm run build`, set the four spec statuses to Done | Done when: both are green
