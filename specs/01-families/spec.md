@@ -34,6 +34,9 @@ Volunteers write families in a paper register and some families collect twice. T
 
 - R27 (Change 1): Every screen shows the same menu with five links, in this order: Home, Families, Stock, Distribution, Report. The menu marks the screen the user is on. The Home screen also shows a card that opens each of the other four screens.
 - R28 (Change 1): The Home screen shows how many families are registered. Every registered family counts, whatever its status. A refused registration does not count.
+- R32 (Change 2): A supervisor can approve or reject a family whose status is review. Approve makes it eligible; reject makes it not eligible. A family that is not in review, or a CNIC that is not registered, is refused with a clear message and nothing changes. The message never shows a full CNIC.
+- R33 (Change 2): A registered family's head name, phone, area, members and income can be edited. The CNIC cannot be changed. The new details follow the same checks as registration (R1 and R3 to R6), with one message for the first wrong field in the order name, phone, area, members, income. A refused edit changes nothing. An edit keeps the family's place in the registration order.
+- R34 (Change 2): If an edit changes members or income, the status is worked out again from R8, even if a supervisor had approved or rejected the family. If neither changes, the status stays as it was.
 
 ## 4. Acceptance criteria
 - R1-a: Given the head's name is `Fatima Bibi` and the other details are valid (CNIC `42101-1234567-1`, phone `03001234567`, area Orangi, 10 members, income Rs 40,000), when the family is registered, then it is accepted and saved as eligible.
@@ -94,6 +97,23 @@ Volunteers write families in a paper register and some families collect twice. T
 - R28-a: Given a new desk, when the Home numbers are worked out, then families registered is 0.
 - R28-b: Given one eligible, one review and one not-eligible family are registered, when the Home numbers are worked out, then families registered is 3.
 - R28-c: Given one family is registered and a second registration with the same CNIC is refused, when the Home numbers are worked out, then families registered is 1.
+- R32-a: Given Amna is in review (10 members, income Rs 80,010), when the supervisor approves, then Amna is eligible.
+- R32-b: Given Amna is in review, when the supervisor rejects, then Amna is not eligible.
+- R32-c: Given Fatima is eligible, when the supervisor tries to reject, then it is refused and Fatima stays eligible.
+- R32-d: Given Bilal is not eligible, when the supervisor tries to approve, then it is refused and Bilal stays not eligible.
+- R32-e: Given CNIC `42101-9999999-9` is not registered, when the supervisor tries to approve it, then it is refused and the message shows `42101-*******-9`, not the full CNIC.
+- R32-f: Given Amna was approved, when the saved data is opened again, then Amna is still eligible.
+- R33-a: Given Fatima is registered, when the name is edited to `  Fatima Noor  `, the phone to `03111234567` and the area to Korangi, then the new details are saved with the name `Fatima Noor`.
+- R33-b: Given Fatima is registered, when an edit has phone `0300123456` (10 digits), then it is refused and no detail changes.
+- R33-c: Given Fatima is registered, when an edit has an empty name and 21 members, then the single message is about the name.
+- R33-d: Given Fatima is registered, when members is edited to 20, then it is accepted; when it is edited to 21, then it is refused.
+- R33-e: Given CNIC `42101-9999999-9` is not registered, when an edit is tried, then it is refused and the message shows the masked CNIC only.
+- R33-f: Given Fatima was registered before Sana, when Fatima's name is edited, then the CNIC is the same and Fatima is still before Sana.
+- R34-a: Given Fatima is eligible with 10 members, when the income is edited to Rs 80,010, then Fatima is in review.
+- R34-b: Given Amna is in review, when the income is edited to Rs 80,000, then Amna is eligible.
+- R34-c: Given Amna was approved, when only the name is edited, then Amna stays eligible.
+- R34-d: Given Amna was approved, when the income is edited to Rs 80,020 (still in the review range), then Amna is in review again.
+- R34-e: Given Amna was rejected, when the members are edited to 11 (Rs 7,273 per person), then Amna is eligible.
 
 ## 5. Edge cases
 - Spaces around the name, CNIC, phone and area are removed before checking; ` 42101-1234567-1 ` is accepted as `42101-1234567-1`.
@@ -102,12 +122,12 @@ Volunteers write families in a paper register and some families collect twice. T
 - Digits from other scripts (for example `۴۲۱۰۱-۱۲۳۴۵۶۷-۱`) are refused because only 0–9 are allowed.
 - A very large income (for example Rs 999,999,999) is accepted and marked not eligible.
 - Exactly Rs 8,000.9 per person counts as Rs 8,000 (eligible); exactly Rs 12,000.9 counts as Rs 12,000 (review).
-- A review family is saved with status review and gets no ration; a decision on it is not part of this version.
+- A review family is saved with status review and gets no ration until a supervisor approves it (R32).
 
 ## 6. Not included
-- Editing or deleting a family (from the brief).
-- A supervisor approving, rejecting or changing a review family; that is planned for version 2.
-- Any change to a family's status after registration.
+- Deleting a family (from the brief), or changing a CNIC.
+- A history of edits or supervisor decisions.
+- Changing a status by hand, other than approving or rejecting a review family.
 - User accounts, login or supervisor roles.
 - SMS or WhatsApp messages, and printing.
 - Member names, ages or other member details.
@@ -125,7 +145,12 @@ Volunteers write families in a paper register and some families collect twice. T
 
 | (Change 1) Which families does the Home number count? | All registered families. Chosen by the developer. |
 | (Change 1) Which screen sizes must the new look fit? | Laptop only. Chosen by the developer. |
+| (Change 2) How would the supervisor mark a review family eligible if editing is not in this version? | Review, plus editing names and families, comes in version 2. This change is that version. |
+| (Change 2) Can the supervisor approve only, or also reject? | Approve or reject. Chosen by the developer. |
+| (Change 2) Which details can be edited? | All except the CNIC. Chosen by the developer. |
+| (Change 2) What happens to the status after an edit? | Worked out again if members or income changed. Chosen by the developer. |
 
 ## 8. Change log
 - v1 (2026-12-13): first version, with the client meeting answers.
 - v2 (2026-12-14): Change 1, new look.
+- v3 (2026-12-14): Change 2, supervisor review and editing families.

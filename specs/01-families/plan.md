@@ -156,3 +156,45 @@ Screens are tested by drawing them to text with `react-dom/server`, which is alr
 ### Risks
 - A restyled screen could show a full CNIC (R9): check every screen by hand.
 - Numbers that load from the browser are not in the drawn text, so check them by hand on the Home screen.
+
+## Change 2: supervisor review and editing (R32 to R34)
+
+### Approach
+Two new actions on the desk: one for the supervisor's decision and one for editing. Editing reuses the registration checks, so the rules live in one place. The status is saved with the family, so a decision stays after a refresh. There is no login, so anyone at the desk can press Approve or Reject.
+
+### Files
+| File | New or changed | What it does |
+|---|---|---|
+| lib/ration-desk.ts | changed | Adds `reviewFamily` and `editFamily` |
+| app/families/page.tsx | changed | Approve and Reject on review families; an Edit button that opens the form with the family's details |
+
+### Functions
+| Function | Input | Output | Rules |
+|---|---|---|---|
+| reviewFamily(cnic, decision) | a CNIC and `"approve"` or `"reject"` | { ok, status } or a message | R32 |
+| editFamily(cnic, changes) | a CNIC and name, phone, area, members, income | { ok, status } or a message | R33, R34 |
+
+### Test plan
+| Test name | Test file |
+|---|---|
+| R32-a | tests/01-families.test.ts |
+| R32-b | tests/01-families.test.ts |
+| R32-c | tests/01-families.test.ts |
+| R32-d | tests/01-families.test.ts |
+| R32-e | tests/01-families.test.ts |
+| R32-f | tests/01-families.test.ts |
+| R33-a | tests/01-families.test.ts |
+| R33-b | tests/01-families.test.ts |
+| R33-c | tests/01-families.test.ts |
+| R33-d | tests/01-families.test.ts |
+| R33-e | tests/01-families.test.ts |
+| R33-f | tests/01-families.test.ts |
+| R34-a | tests/01-families.test.ts |
+| R34-b | tests/01-families.test.ts |
+| R34-c | tests/01-families.test.ts |
+| R34-d | tests/01-families.test.ts |
+| R34-e | tests/01-families.test.ts |
+
+### Risks
+- The edit form must show the CNIC masked and not let it be typed over (R9, R33): check by hand.
+- A refused edit must not half-save: the tests compare the whole family before and after.
