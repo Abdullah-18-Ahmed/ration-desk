@@ -55,7 +55,45 @@ export type RationDesk = {
 
 /** Hides the middle of a CNIC: "42101-1234567-1" becomes "42101-*******-1". */
 export function maskCnic(cnic: string): string {
-  throw new Error("Not built yet");
+  const parts = cnic.trim().split("-");
+  if (parts.length === 3) return `${parts[0]}-*******-${parts[2]}`;
+
+  const digits = cnic.replace(/\D/g, "");
+  if (digits.length < 6) return "*******";
+  return `${digits.slice(0, 5)}-*******-${digits.slice(-1)}`;
+}
+
+type SavedDesk = { version?: number; families?: Family[] };
+
+function trimText(value: string): string {
+  return value.trim();
+}
+
+function isCnic(value: string): boolean {
+  return /^\d{5}-\d{7}-\d$/.test(value);
+}
+
+function isPhone(value: string): boolean {
+  return /^03\d{9}$/.test(value);
+}
+
+function isArea(value: string): boolean {
+  return (AREAS as readonly string[]).includes(value);
+}
+
+function isMemberCount(value: number): boolean {
+  return Number.isInteger(value) && value >= 1 && value <= 20;
+}
+
+function isIncome(value: number): boolean {
+  return Number.isInteger(value) && value >= 0;
+}
+
+function statusFor(income: number, members: number): Status {
+  const perPerson = Math.floor(income / members);
+  if (perPerson <= 8000) return "eligible";
+  if (perPerson <= 12000) return "review";
+  return "not_eligible";
 }
 
 /**
@@ -63,5 +101,88 @@ export function maskCnic(cnic: string): string {
  * Each desk keeps its own data: two desks never share families, stock or slips.
  */
 export function createRationDesk(saved?: DeskData): RationDesk {
-  throw new Error("Not built yet");
+  const data = (saved ?? {}) as SavedDesk;
+  const families: Family[] = Array.isArray(data.families)
+    ? data.families.map((family) => ({ ...family }))
+    : [];
+
+  return {
+    registerFamily(input) {
+      const name = trimText(input.name);
+      if (!name) return { ok: false, error: "Head name is required" };
+
+      const cnic = trimText(input.cnic);
+      if (!isCnic(cnic)) {
+        return { ok: false, error: "CNIC must look like 42101-1234567-1" };
+      }
+
+      const phone = trimText(input.phone);
+      if (!isPhone(phone)) {
+        return { ok: false, error: "Phone must be 11 digits and start with 03" };
+      }
+
+      const area = trimText(input.area);
+      if (!isArea(area)) {
+        return {
+          ok: false,
+          error: "Area must be one of: Naya Nazimabad, Orangi, Korangi, Lyari, Malir",
+        };
+      }
+
+      if (!isMemberCount(input.members)) {
+        return { ok: false, error: "Family members must be a whole number from 1 to 20" };
+      }
+
+      if (!isIncome(input.income)) {
+        return { ok: false, error: "Income must be a whole number of rupees, 0 or more" };
+      }
+
+      if (families.some((family) => family.cnic === cnic)) {
+        return { ok: false, error: "This CNIC is already registered" };
+      }
+
+      const family: Family = {
+        name,
+        cnic,
+        phone,
+        area,
+        members: input.members,
+        income: input.income,
+        status: statusFor(input.income, input.members),
+      };
+      families.push(family);
+      return { ok: true, status: family.status };
+    },
+
+    getFamily(cnic) {
+      return families.find((family) => family.cnic === trimText(cnic));
+    },
+
+    addStock() {
+      throw new Error("Not built yet");
+    },
+
+    getStock() {
+      throw new Error("Not built yet");
+    },
+
+    getLowStockItems() {
+      throw new Error("Not built yet");
+    },
+
+    distribute() {
+      throw new Error("Not built yet");
+    },
+
+    getMonthlyReport() {
+      throw new Error("Not built yet");
+    },
+
+    getData() {
+      return {
+        version: 1,
+        families: families.map((family) => ({ ...family })),
+      };
+    },
+  };
 }
