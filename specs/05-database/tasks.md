@@ -6,9 +6,9 @@
 
 ## Change 2: shared database (R32 to R38)
 
-- [ ] 1 (R32, R34, R36, R37, R38): Write the new test file with one test per mapping, slip, masking, schema and unique-CNIC criterion | Files: tests/05-database.test.ts | Done when: `npm test` shows the new tests red (the functions and SQL do not exist yet) and every old test still passes
-- [ ] 2 (R38): Write the setup SQL with four separate tables, a unique CNIC, stock seeded at 0 and a safe second run | Files: db/schema.sql | Done when: the R38 tests pass
-- [ ] 3 (R32, R34, R36): Build the pure row mapping, the last-slip helper and the masked family rows | Files: lib/db-map.ts | Done when: the R32-a, R34-a and R36-a tests pass
+- [x] 1 (R32, R34, R36, R37, R38): Write the new test file with one test per mapping, slip, masking, schema and unique-CNIC criterion | Files: tests/05-database.test.ts | Done when: `npm test` shows the new tests red (the functions and SQL do not exist yet) and every old test still passes
+- [x] 2 (R38): Write the setup SQL with four separate tables, a unique CNIC, stock seeded at 0 and a safe second run | Files: db/schema.sql | Done when: the R38 tests pass
+- [x] 3 (R32, R34, R36): Build the pure row mapping, the last-slip helper and the masked family rows | Files: lib/db-map.ts | Done when: the R32-a, R34-a and R36-a tests pass
 - [ ] 4 (R32): Update the environment example to Supabase's `DATABASE_URL` name only, with no value and no Neon lines | Files: .env.example | Done when: no secret is in the file and the name matches the plan
 - [ ] 5 (R32, R35, R37): After approval, install the Postgres client and build the server-only read and all-or-nothing save, with the connection opened only inside functions | Files: lib/db.ts, package.json, package-lock.json | Done when: `npm run build` passes with no `DATABASE_URL` set and no page imports `lib/db.ts`
 - [ ] 6 (R32, R34): Add the route handlers for home, families, stock, distribution, report and CSV | Files: app/api/**/route.ts | Done when: by hand, each response has the expected numbers and only masked CNICs
