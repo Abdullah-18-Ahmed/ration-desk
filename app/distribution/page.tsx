@@ -3,10 +3,9 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import Menu from "../menu";
-import { ITEMS, createRationDesk, maskCnic } from "@/lib/ration-desk";
-import type { Item, RationDesk } from "@/lib/ration-desk";
-
-const STORAGE_KEY = "ration-desk";
+import { errorMessage, getJson, postJson } from "@/lib/desk-api";
+import { ITEMS } from "@/lib/ration-desk";
+import type { Item } from "@/lib/ration-desk";
 
 const LABEL: Record<Item, string> = {
   flour: "Flour",
@@ -24,12 +23,7 @@ const UNIT: Record<Item, string> = {
   daal: "kg",
 };
 
-type Distribution = {
-  cnic: string;
-  date: string;
-  slip: string;
-  items: Record<Item, number>;
-};
+type RationRow = { slip: string; cnic: string };
 
 function todayLocal(): string {
   const now = new Date();
@@ -39,57 +33,73 @@ function todayLocal(): string {
   return `${year}-${month}-${day}`;
 }
 
-function distributionsOf(desk: RationDesk): Distribution[] {
-  const data = desk.getData() as { distributions?: Distribution[] };
-  return Array.isArray(data.distributions) ? data.distributions : [];
-}
-
 function describePackage(pkg: Record<Item, number>): string {
   return ITEMS.map((item) => `${LABEL[item]} ${pkg[item]} ${UNIT[item]}`).join(", ");
 }
 
+async function loadRations(date: string): Promise<RationRow[]> {
+  const data = await getJson<{ rations: RationRow[] }>(`/api/distribution?date=${encodeURIComponent(date)}`);
+  return data.rations;
+}
+
 export default function DistributionPage() {
-  const [desk, setDesk] = useState<RationDesk | null>(null);
   const [today, setToday] = useState("");
   const [cnic, setCnic] = useState("");
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
-  const [rations, setRations] = useState<Distribution[]>([]);
+  const [rations, setRations] = useState<RationRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     const date = todayLocal();
     setToday(date);
 
-    let savedData: unknown;
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (raw !== null) {
-      try {
-        savedData = JSON.parse(raw);
-      } catch {
-        savedData = undefined;
-      }
-    }
-    const nextDesk = createRationDesk(savedData);
-    setDesk(nextDesk);
-    setRations(distributionsOf(nextDesk).filter((entry) => entry.date === date));
-  }, []);
+    let active = true;
+    setLoading(true);
+    setLoadError("");
 
-  function handleGive(event: FormEvent<HTMLFormElement>) {
+    loadRations(date)
+      .then((rows) => {
+        if (active) setRations(rows);
+      })
+      .catch((reason) => {
+        if (active) {
+          setRations([]);
+          setLoadError(errorMessage(reason));
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [reloadKey]);
+
+  async function handleGive(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!desk) return;
-
-    const result = desk.distribute(cnic, today);
-    if (!result.ok) {
-      setError(result.error);
-      setMessage("");
-      return;
-    }
-
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(desk.getData()));
+    setSaving(true);
     setError("");
-    setMessage(`Slip ${result.slip}: ${describePackage(result.package)} given.`);
-    setCnic("");
-    setRations(distributionsOf(desk).filter((entry) => entry.date === today));
+    setMessage("");
+
+    try {
+      const result = await postJson<{ slip: string; package: Record<Item, number> }>("/api/distribution", {
+        cnic,
+        date: today,
+      });
+
+      setMessage(`Slip ${result.slip}: ${describePackage(result.package)} given.`);
+      setCnic("");
+      setReloadKey((value) => value + 1);
+    } catch (reason) {
+      setError(errorMessage(reason));
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
@@ -116,12 +126,12 @@ export default function DistributionPage() {
               <p>
                 <strong>Date:</strong>
                 <br />
-                {today}
+                {today === "" ? "…" : today}
               </p>
             </div>
             <p>
-              <button type="submit" disabled={desk === null || today === ""}>
-                Give ration
+              <button type="submit" disabled={saving || today === ""}>
+                {saving ? "Giving…" : "Give ration"}
               </button>
             </p>
           </form>
@@ -132,9 +142,17 @@ export default function DistributionPage() {
 
         <section className="panel">
           <h2>Today&apos;s rations</h2>
-          {rations.length === 0 ? (
-            <p>No rations given today.</p>
-          ) : (
+          {loading ? <p role="status">Loading today&apos;s rations…</p> : null}
+          {loadError !== "" ? (
+            <>
+              <p role="alert">{loadError}</p>
+              <button type="button" onClick={() => setReloadKey((value) => value + 1)}>
+                Try again
+              </button>
+            </>
+          ) : null}
+          {!loading && loadError === "" && rations.length === 0 ? <p>No rations given today.</p> : null}
+          {!loading && rations.length > 0 ? (
             <table>
               <thead>
                 <tr>
@@ -146,12 +164,12 @@ export default function DistributionPage() {
                 {rations.map((entry) => (
                   <tr key={entry.slip}>
                     <td>{entry.slip}</td>
-                    <td>{maskCnic(entry.cnic)}</td>
+                    <td>{entry.cnic}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
-          )}
+          ) : null}
         </section>
       </main>
     </>

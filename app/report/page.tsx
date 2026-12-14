@@ -2,10 +2,9 @@
 
 import { useEffect, useState } from "react";
 import Menu from "../menu";
-import { AREAS, ITEMS, createRationDesk, maskCnic, monthlyReportCsv } from "@/lib/ration-desk";
-import type { Item, RationDesk } from "@/lib/ration-desk";
-
-const STORAGE_KEY = "ration-desk";
+import { errorMessage, getJson } from "@/lib/desk-api";
+import { AREAS, ITEMS } from "@/lib/ration-desk";
+import type { Area, Item } from "@/lib/ration-desk";
 
 const LABEL: Record<Item, string> = {
   flour: "Flour",
@@ -23,45 +22,96 @@ const UNIT: Record<Item, string> = {
   daal: "kg",
 };
 
+type ReportView = {
+  familiesServed: number;
+  byArea: Record<Area, number>;
+  stockUsed: Record<Item, number>;
+  notServed: { name: string; cnic: string }[];
+};
+
 function thisMonthLocal(): string {
   const now = new Date();
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
 }
 
-function saveFile(fileName: string, text: string) {
-  const url = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = fileName;
-  link.click();
-  URL.revokeObjectURL(url);
+async function loadReport(month: string): Promise<ReportView> {
+  const data = await getJson<{ report: ReportView }>(`/api/report?month=${encodeURIComponent(month)}`);
+  return data.report;
 }
 
 export default function ReportPage() {
-  const [desk, setDesk] = useState<RationDesk | null>(null);
   const [month, setMonth] = useState("");
+  const [report, setReport] = useState<ReportView | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [downloading, setDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
-    let savedData: unknown;
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (raw !== null) {
-      try {
-        savedData = JSON.parse(raw);
-      } catch {
-        savedData = undefined;
-      }
-    }
-    setDesk(createRationDesk(savedData));
     setMonth(thisMonthLocal());
   }, []);
 
-  function handleDownload() {
-    if (!desk || month === "") return;
-    const { fileName, csv } = monthlyReportCsv(desk, month);
-    saveFile(fileName, csv);
-  }
+  useEffect(() => {
+    if (month === "") return;
 
-  const report = desk && month !== "" ? desk.getMonthlyReport(month) : null;
+    let active = true;
+    setLoading(true);
+    setError("");
+
+    loadReport(month)
+      .then((next) => {
+        if (active) setReport(next);
+      })
+      .catch((reason) => {
+        if (active) {
+          setReport(null);
+          setError(errorMessage(reason));
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [month, reloadKey]);
+
+  async function handleDownload() {
+    if (month === "") return;
+
+    setDownloading(true);
+    setDownloadError("");
+
+    try {
+      const response = await fetch(`/api/report/csv?month=${encodeURIComponent(month)}`, { cache: "no-store" });
+      if (!response.ok) {
+        let message = "Could not download the report.";
+        try {
+          const body = (await response.json()) as { error?: string };
+          if (body.error) message = body.error;
+        } catch {
+          // Keep the clear default message.
+        }
+        throw new Error(message);
+      }
+
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `report-${month}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    } catch (reason) {
+      setDownloadError(errorMessage(reason));
+    } finally {
+      setDownloading(false);
+    }
+  }
 
   return (
     <>
@@ -76,14 +126,24 @@ export default function ReportPage() {
             <br />
             <input id="month" type="month" value={month} onChange={(event) => setMonth(event.target.value)} />
           </p>
-          <button type="button" onClick={handleDownload} disabled={report === null}>
-            Download CSV
+          <button type="button" onClick={handleDownload} disabled={downloading || month === "" || report === null}>
+            {downloading ? "Downloading…" : "Download CSV"}
           </button>
+          {downloadError !== "" ? <p role="alert">{downloadError}</p> : null}
         </section>
 
-        {desk === null || report === null ? (
-          <p>Pick a month to see the report.</p>
-        ) : (
+        {loading ? <p role="status">Loading the report…</p> : null}
+        {error !== "" ? (
+          <section className="panel">
+            <p role="alert">{error}</p>
+            <button type="button" onClick={() => setReloadKey((value) => value + 1)}>
+              Try again
+            </button>
+          </section>
+        ) : null}
+        {!loading && error === "" && report === null ? <p>Pick a month to see the report.</p> : null}
+
+        {report !== null ? (
           <>
             <section className="panel">
               <h2>Families served</h2>
@@ -145,10 +205,10 @@ export default function ReportPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {report.notServed.map((cnic) => (
-                      <tr key={cnic}>
-                        <td>{desk.getFamily(cnic)?.name}</td>
-                        <td>{maskCnic(cnic)}</td>
+                    {report.notServed.map((entry, index) => (
+                      <tr key={`${entry.cnic}-${index}`}>
+                        <td>{entry.name}</td>
+                        <td>{entry.cnic}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -156,7 +216,7 @@ export default function ReportPage() {
               )}
             </section>
           </>
-        )}
+        ) : null}
       </main>
     </>
   );
