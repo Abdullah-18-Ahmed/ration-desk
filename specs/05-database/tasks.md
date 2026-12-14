@@ -15,5 +15,5 @@
 - [x] 7 (R32, R34): Switch the five screens from browser storage to the API and add loading and error states | Files: app/page.tsx, app/families/page.tsx, app/stock/page.tsx, app/distribution/page.tsx, app/report/page.tsx, lib/desk-api.ts | Done when: two browser windows show the same families, stock, rations and slips, and no full CNIC appears
 - [x] 8 (R35): Check a failed save with the database unreachable | Done when: one clear error is shown, no family, stock, ration or slip is half-saved, and a retry works when the database is back
 - [x] 9 (R36, R37): Restart the server and check the slip counter; send the same CNIC from two windows | Done when: the next slip continues the month, a new month starts at 001, and only one family with that CNIC is saved
-- [ ] 10 (R32, R38): Run the live checks on the deployed link from two devices, including a cleared browser and a private window | Done when: every device shows the same saved desk and the data stays after the browser is cleared
+- [x] 10 (R32, R38): Run the live checks on the deployed link from two devices, including a cleared browser and a private window | Done when: every device shows the same saved desk and the data stays after the browser is cleared
 - [ ] Last: run `npm test` and `npm run build`, set the spec status to Done | Done when: both are green and the PR is green
