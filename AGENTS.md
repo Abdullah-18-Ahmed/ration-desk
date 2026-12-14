@@ -67,6 +67,8 @@ The lead's tests use these. They are written in `lib/ration-desk.ts`.
 - `correctStock(item, quantity)`: sets one item's total to a whole number from 0 up.
 - `monthlyReportCsv(desk, month)`: returns the file name and CSV text of the monthly report, with masked CNICs.
 - `homeSummary(desk, today)`: returns families registered, low stock items and rations given on that date.
+- `reviewFamily(cnic, decision)`: a supervisor approves or rejects a family in review.
+- `editFamily(cnic, changes)`: changes a family's name, phone, area, members or income, never the CNIC.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

@@ -49,7 +49,13 @@ async function saveRows(db: ISql, desk: RationDesk) {
   if (rows.families.length > 0) {
     await db`
       insert into families ${db(rows.families, "cnic", "name", "phone", "area", "members", "income", "status")}
-      on conflict (cnic) do nothing
+      on conflict (cnic) do update set
+        name = excluded.name,
+        phone = excluded.phone,
+        area = excluded.area,
+        members = excluded.members,
+        income = excluded.income,
+        status = excluded.status
     `;
   }
 

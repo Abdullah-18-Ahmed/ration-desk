@@ -108,3 +108,14 @@ The Report screen gets the shared menu and style (see the 01 Families plan). Rep
 | Test name | Test file |
 |---|---|
 | R31-a | tests/04-report.test.ts |
+
+## Change 2: current details in the report (R36)
+
+No new code is expected: the report already reads the saved families and rations.
+
+| Test name | Test file |
+|---|---|
+| R36-a | tests/04-report.test.ts |
+| R36-b | tests/04-report.test.ts |
+| R36-c | tests/04-report.test.ts |
+| R36-d | tests/04-report.test.ts |

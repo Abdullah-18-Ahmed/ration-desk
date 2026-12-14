@@ -277,3 +277,40 @@ describe("Change 1: Report menu", () => {
     expect(currentLabels(draw(ReportScreen))).toEqual(["Report"]);
   });
 });
+
+describe("Change 2: current details in the report", () => {
+  const edit = (desk: RationDesk, person: Person, changes: Partial<Person>) => {
+    const { name, area, members, income } = { ...person, ...changes };
+    expect(desk.editFamily(person.cnic, { name, area, members, income, phone: "03001234567" }).ok).toBe(true);
+  };
+
+  it("R36-a: a ration counts in the family's current area", () => {
+    const desk = deskWith(FATIMA);
+    give(desk, FATIMA, "2026-12-05");
+    edit(desk, FATIMA, { area: "Malir" });
+
+    expect(desk.getMonthlyReport(DECEMBER).byArea).toEqual(byArea({ Malir: 1 }));
+  });
+
+  it("R36-b: a family edited into review is not listed as not served", () => {
+    const desk = deskWith(FATIMA);
+    edit(desk, FATIMA, { income: 80010 });
+
+    expect(desk.getMonthlyReport(DECEMBER).notServed).toEqual([]);
+  });
+
+  it("R36-c: items used do not change after an edit", () => {
+    const desk = deskWith(FATIMA);
+    give(desk, FATIMA, "2026-12-05");
+    edit(desk, FATIMA, { members: 4, income: 16000 });
+
+    expect(desk.getMonthlyReport(DECEMBER).stockUsed).toEqual(amounts(20, 10, 4, 4, 4));
+  });
+
+  it("R36-d: an approved family with no ration is listed", () => {
+    const desk = deskWith(AMNA);
+    expect(desk.reviewFamily(AMNA.cnic, "approve").ok).toBe(true);
+
+    expect(desk.getMonthlyReport(DECEMBER).notServed).toEqual([AMNA.cnic]);
+  });
+});
