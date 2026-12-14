@@ -13,6 +13,7 @@ Keep every rule in `lib/ration-desk.ts` and keep the contract unchanged. Add a s
 | db/schema.sql | New | Creates families, stock, distributions and slip_counters; unique CNIC; stock starts at 0; safe to run twice |
 | lib/db-map.ts | New | Pure mapping between database rows and the saved-data shape; no database connection |
 | lib/db.ts | New | Server-only connection, read, and all-or-nothing save; connection opened only inside functions |
+| lib/desk-api.ts | New | Client-only helpers for JSON reads and writes; one clear connection message |
 | app/api/home/route.ts | New | Home numbers for a date |
 | app/api/families/route.ts | New | List masked families; register a family |
 | app/api/stock/route.ts | New | Read stock and low items; add or correct one item |

@@ -3,10 +3,9 @@
 import { useEffect, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import Menu from "../menu";
-import { ITEMS, createRationDesk, packageFor } from "@/lib/ration-desk";
-import type { Item, RationDesk } from "@/lib/ration-desk";
-
-const STORAGE_KEY = "ration-desk";
+import { errorMessage, getJson, postJson } from "@/lib/desk-api";
+import { ITEMS, packageFor } from "@/lib/ration-desk";
+import type { Item } from "@/lib/ration-desk";
 
 const LABEL: Record<Item, string> = {
   flour: "Flour",
@@ -35,54 +34,79 @@ const EMPTY_TOTALS: Record<Item, string> = {
 const SMALL_PACKAGE = packageFor(1);
 const LARGE_PACKAGE = packageFor(5);
 
+type StockData = { stock: Record<Item, number>; low: Item[] };
+
 function toNumber(text: string): number {
   return text.trim() === "" ? Number.NaN : Number(text);
 }
 
+async function loadStock(): Promise<StockData> {
+  return getJson<StockData>("/api/stock");
+}
+
 export default function StockPage() {
-  const [desk, setDesk] = useState<RationDesk | null>(null);
   const [amounts, setAmounts] = useState<Record<Item, number> | null>(null);
+  const [lowItems, setLowItems] = useState<Item[]>([]);
   const [item, setItem] = useState<Item>(ITEMS[0]);
   const [quantity, setQuantity] = useState("");
   const [totals, setTotals] = useState<Record<Item, string>>(EMPTY_TOTALS);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
-    let savedData: unknown;
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (raw !== null) {
-      try {
-        savedData = JSON.parse(raw);
-      } catch {
-        savedData = undefined;
-      }
-    }
-    const nextDesk = createRationDesk(savedData);
-    setDesk(nextDesk);
-    setAmounts(nextDesk.getStock());
-  }, []);
+    let active = true;
+    setLoading(true);
+    setLoadError("");
 
-  function remember(nextDesk: RationDesk) {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(nextDesk.getData()));
-    setAmounts(nextDesk.getStock());
-  }
+    loadStock()
+      .then((data) => {
+        if (active) {
+          setAmounts(data.stock);
+          setLowItems(data.low);
+        }
+      })
+      .catch((reason) => {
+        if (active) {
+          setAmounts(null);
+          setLowItems([]);
+          setLoadError(errorMessage(reason));
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
 
-  function handleAdd(event: FormEvent<HTMLFormElement>) {
+    return () => {
+      active = false;
+    };
+  }, [reloadKey]);
+
+  async function handleAdd(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!desk) return;
-
-    const result = desk.addStock(item, toNumber(quantity));
-    if (!result.ok) {
-      setError(result.error);
-      setMessage("");
-      return;
-    }
-
-    remember(desk);
+    setBusy(true);
     setError("");
-    setMessage(`${LABEL[item]} now ${desk.getStock()[item]} ${UNIT[item]}.`);
-    setQuantity("");
+    setMessage("");
+
+    try {
+      await postJson<unknown>("/api/stock", {
+        action: "add",
+        item,
+        quantity: toNumber(quantity),
+      });
+      const next = await loadStock();
+      setAmounts(next.stock);
+      setLowItems(next.low);
+      setMessage(`${LABEL[item]} now ${next.stock[item]} ${UNIT[item]}.`);
+      setQuantity("");
+    } catch (reason) {
+      setError(errorMessage(reason));
+    } finally {
+      setBusy(false);
+    }
   }
 
   function updateTotal(field: Item) {
@@ -91,24 +115,29 @@ export default function StockPage() {
     };
   }
 
-  function handleCorrect(event: FormEvent<HTMLFormElement>, field: Item) {
+  async function handleCorrect(event: FormEvent<HTMLFormElement>, field: Item) {
     event.preventDefault();
-    if (!desk) return;
-
-    const result = desk.correctStock(field, toNumber(totals[field]));
-    if (!result.ok) {
-      setError(result.error);
-      setMessage("");
-      return;
-    }
-
-    remember(desk);
+    setBusy(true);
     setError("");
-    setMessage(`${LABEL[field]} total set to ${desk.getStock()[field]} ${UNIT[field]}.`);
-    setTotals((current) => ({ ...current, [field]: "" }));
-  }
+    setMessage("");
 
-  const lowItems = desk ? desk.getLowStockItems() : [];
+    try {
+      await postJson<unknown>("/api/stock", {
+        action: "correct",
+        item: field,
+        quantity: toNumber(totals[field]),
+      });
+      const next = await loadStock();
+      setAmounts(next.stock);
+      setLowItems(next.low);
+      setMessage(`${LABEL[field]} total set to ${next.stock[field]} ${UNIT[field]}.`);
+      setTotals((current) => ({ ...current, [field]: "" }));
+    } catch (reason) {
+      setError(errorMessage(reason));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   return (
     <>
@@ -150,8 +179,8 @@ export default function StockPage() {
               </p>
             </div>
             <p>
-              <button type="submit" disabled={desk === null}>
-                Add stock
+              <button type="submit" disabled={busy || amounts === null}>
+                {busy ? "Saving…" : "Add stock"}
               </button>
             </p>
           </form>
@@ -162,7 +191,16 @@ export default function StockPage() {
 
         <section className="panel">
           <h2>Current stock</h2>
-          {desk !== null ? (
+          {loading ? <p role="status">Loading stock…</p> : null}
+          {loadError !== "" ? (
+            <>
+              <p role="alert">{loadError}</p>
+              <button type="button" onClick={() => setReloadKey((value) => value + 1)}>
+                Try again
+              </button>
+            </>
+          ) : null}
+          {!loading && loadError === "" ? (
             lowItems.length === 0 ? (
               <p>No items are running low.</p>
             ) : (
@@ -187,7 +225,7 @@ export default function StockPage() {
                     {LABEL[name]} {lowItems.includes(name) ? <span className="badge badge-review">Low</span> : null}
                   </td>
                   <td>
-                    {amounts === null ? 0 : amounts[name]} {UNIT[name]}
+                    {amounts === null ? "…" : amounts[name]} {UNIT[name]}
                   </td>
                   <td>
                     <form onSubmit={(event) => handleCorrect(event, name)}>
@@ -199,7 +237,7 @@ export default function StockPage() {
                         value={totals[name]}
                         onChange={updateTotal(name)}
                       />
-                      <button type="submit" disabled={desk === null}>
+                      <button type="submit" disabled={busy || amounts === null}>
                         Save total
                       </button>
                     </form>

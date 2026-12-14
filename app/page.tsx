@@ -3,10 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Menu from "./menu";
-import { createRationDesk, homeSummary } from "@/lib/ration-desk";
+import { errorMessage, getJson } from "@/lib/desk-api";
 import type { HomeSummary, Item } from "@/lib/ration-desk";
-
-const STORAGE_KEY = "ration-desk";
 
 const LABEL: Record<Item, string> = {
   flour: "Flour",
@@ -29,21 +27,40 @@ function describeLow(items: Item[]): string {
   return `Running low: ${items.map((item) => LABEL[item]).join(", ")}`;
 }
 
+async function loadSummary(): Promise<HomeSummary> {
+  const data = await getJson<{ summary: HomeSummary }>(`/api/home?today=${todayLocal()}`);
+  return data.summary;
+}
+
 export default function Home() {
   const [summary, setSummary] = useState<HomeSummary | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
-    let savedData: unknown;
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (raw !== null) {
-      try {
-        savedData = JSON.parse(raw);
-      } catch {
-        savedData = undefined;
-      }
-    }
-    setSummary(homeSummary(createRationDesk(savedData), todayLocal()));
-  }, []);
+    let active = true;
+    setLoading(true);
+    setError("");
+
+    loadSummary()
+      .then((next) => {
+        if (active) setSummary(next);
+      })
+      .catch((reason) => {
+        if (active) {
+          setSummary(null);
+          setError(errorMessage(reason));
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [reloadKey]);
 
   return (
     <>
@@ -51,6 +68,16 @@ export default function Home() {
       <main>
         <h1>Ration Desk</h1>
         <p className="lead">Today at the welfare desk.</p>
+
+        {loading ? <p role="status">Loading the desk…</p> : null}
+        {error !== "" ? (
+          <section className="panel">
+            <p role="alert">{error}</p>
+            <button type="button" onClick={() => setReloadKey((value) => value + 1)}>
+              Try again
+            </button>
+          </section>
+        ) : null}
 
         <div className="cards">
           <Link className="card" href="/families">

@@ -3,10 +3,9 @@
 import { useEffect, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import Menu from "../menu";
-import { AREAS, createRationDesk, maskCnic } from "@/lib/ration-desk";
-import type { Family, RationDesk, Status } from "@/lib/ration-desk";
-
-const STORAGE_KEY = "ration-desk";
+import { errorMessage, getJson, postJson } from "@/lib/desk-api";
+import { AREAS } from "@/lib/ration-desk";
+import type { Family, Status } from "@/lib/ration-desk";
 
 const STATUS_LABEL: Record<Status, string> = {
   eligible: "Eligible",
@@ -25,36 +24,48 @@ const EMPTY_FORM = {
 
 type FormState = typeof EMPTY_FORM;
 
-function familiesOf(desk: RationDesk): Family[] {
-  const data = desk.getData() as { families?: Family[] };
-  return Array.isArray(data.families) ? data.families : [];
-}
-
 function toNumber(text: string): number {
   return text.trim() === "" ? Number.NaN : Number(text);
 }
 
+async function loadFamilies(): Promise<Family[]> {
+  const data = await getJson<{ families: Family[] }>("/api/families");
+  return data.families;
+}
+
 export default function FamiliesPage() {
-  const [desk, setDesk] = useState<RationDesk | null>(null);
   const [families, setFamilies] = useState<Family[]>([]);
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [error, setError] = useState("");
   const [savedMessage, setSavedMessage] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [listError, setListError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
-    let savedData: unknown;
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (raw !== null) {
-      try {
-        savedData = JSON.parse(raw);
-      } catch {
-        savedData = undefined;
-      }
-    }
-    const nextDesk = createRationDesk(savedData);
-    setDesk(nextDesk);
-    setFamilies(familiesOf(nextDesk));
-  }, []);
+    let active = true;
+    setLoading(true);
+    setListError("");
+
+    loadFamilies()
+      .then((rows) => {
+        if (active) setFamilies(rows);
+      })
+      .catch((reason) => {
+        if (active) {
+          setFamilies([]);
+          setListError(errorMessage(reason));
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [reloadKey]);
 
   function update(field: keyof FormState) {
     return (event: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
@@ -62,31 +73,32 @@ export default function FamiliesPage() {
     };
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!desk) return;
+    setSaving(true);
+    setError("");
+    setSavedMessage("");
 
     const savedName = form.name.trim();
-    const result = desk.registerFamily({
-      name: form.name,
-      cnic: form.cnic,
-      phone: form.phone,
-      area: form.area,
-      members: toNumber(form.members),
-      income: toNumber(form.income),
-    });
 
-    if (!result.ok) {
-      setError(result.error);
-      setSavedMessage("");
-      return;
+    try {
+      const result = await postJson<{ status: Status }>("/api/families", {
+        name: form.name,
+        cnic: form.cnic,
+        phone: form.phone,
+        area: form.area,
+        members: toNumber(form.members),
+        income: toNumber(form.income),
+      });
+
+      setSavedMessage(`${savedName} saved: ${STATUS_LABEL[result.status]}`);
+      setForm(EMPTY_FORM);
+      setReloadKey((value) => value + 1);
+    } catch (reason) {
+      setError(errorMessage(reason));
+    } finally {
+      setSaving(false);
     }
-
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(desk.getData()));
-    setError("");
-    setSavedMessage(`${savedName} saved: ${STATUS_LABEL[result.status]}`);
-    setFamilies(familiesOf(desk));
-    setForm(EMPTY_FORM);
   }
 
   return (
@@ -146,8 +158,8 @@ export default function FamiliesPage() {
               </p>
             </div>
             <p>
-              <button type="submit" disabled={desk === null}>
-                Save family
+              <button type="submit" disabled={saving}>
+                {saving ? "Saving…" : "Save family"}
               </button>
             </p>
           </form>
@@ -158,9 +170,17 @@ export default function FamiliesPage() {
 
         <section className="panel">
           <h2>Saved families</h2>
-          {families.length === 0 ? (
-            <p>No families saved yet.</p>
-          ) : (
+          {loading ? <p role="status">Loading families…</p> : null}
+          {listError !== "" ? (
+            <>
+              <p role="alert">{listError}</p>
+              <button type="button" onClick={() => setReloadKey((value) => value + 1)}>
+                Try again
+              </button>
+            </>
+          ) : null}
+          {!loading && listError === "" && families.length === 0 ? <p>No families saved yet.</p> : null}
+          {!loading && families.length > 0 ? (
             <table>
               <thead>
                 <tr>
@@ -174,10 +194,10 @@ export default function FamiliesPage() {
                 </tr>
               </thead>
               <tbody>
-                {families.map((family) => (
-                  <tr key={family.cnic}>
+                {families.map((family, index) => (
+                  <tr key={`${family.cnic}-${index}`}>
                     <td>{family.name}</td>
-                    <td>{maskCnic(family.cnic)}</td>
+                    <td>{family.cnic}</td>
                     <td>{family.phone}</td>
                     <td>{family.area}</td>
                     <td>{family.members}</td>
@@ -189,7 +209,7 @@ export default function FamiliesPage() {
                 ))}
               </tbody>
             </table>
-          )}
+          ) : null}
         </section>
       </main>
     </>
